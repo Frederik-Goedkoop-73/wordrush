@@ -1,0 +1,4 @@
+src/dictionary/generated/
+assets/
+data/
+package-lock.json

@@ -1,0 +1,67 @@
+{
+  "dictionaryVersion": 1,
+  "source": {
+    "package": "wordlist-english",
+    "version": "1.2.1",
+    "license": "MIT",
+    "upstream": "SCOWL http://wordlist.aspell.net/",
+    "variants": [
+      "english",
+      "american",
+      "british"
+    ],
+    "levels": [
+      10,
+      20,
+      35,
+      40,
+      50,
+      55,
+      60,
+      70
+    ]
+  },
+  "settings": {
+    "variants": [
+      "english",
+      "american",
+      "british"
+    ],
+    "commonMaxLevel": 35,
+    "extendedMaxLevel": 50,
+    "minLength": 3,
+    "maxLength": 17
+  },
+  "counts": {
+    "common": 40057,
+    "extended": 22894,
+    "total": 62951,
+    "threeLetter": 466,
+    "allowlist": 4,
+    "denylist": 176,
+    "byLength": {
+      "3": 466,
+      "4": 2266,
+      "5": 4447,
+      "6": 7079,
+      "7": 9679,
+      "8": 10290,
+      "9": 9277,
+      "10": 7518,
+      "11": 5212,
+      "12": 3331,
+      "13": 1888,
+      "14": 856,
+      "15": 412,
+      "16": 155,
+      "17": 75
+    }
+  },
+  "dropped": {
+    "non_alpha_or_length": 253,
+    "q_without_u": 2,
+    "three_letter_not_curated": 119,
+    "denylist": 168
+  },
+  "sha256": "db88aa0b175e2791ef320047357b6131233140428df9092dd25f3a0a987a6a94"
+}

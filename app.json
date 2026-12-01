@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "WordRush",
+    "slug": "wordrush",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "wordrush",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0A1230",
+    "icon": "./assets/icon.png",
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#0A1230"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.example.wordrush",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.example.wordrush",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0A1230"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0A1230"
+        }
+      ],
+      "expo-audio"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "package": "wordlist-english",
+  "version": "1.2.1",
+  "license": "MIT",
+  "upstream": "SCOWL http://wordlist.aspell.net/",
+  "variants": [
+    "english",
+    "american",
+    "british"
+  ],
+  "levels": [
+    10,
+    20,
+    35,
+    40,
+    50,
+    55,
+    60,
+    70
+  ]
+}

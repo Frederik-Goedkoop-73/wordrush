@@ -1,0 +1,8 @@
+# Words accepted even if the SCOWL level filter would exclude them.
+# One word per line, lower case. Lines starting with # are comments.
+# Use sparingly; every addition should be a familiar, everyday English word.
+# Three-letter words do NOT belong here; add them to commonThreeLetterWords.txt.
+emoji
+emojis
+selfie
+selfies
