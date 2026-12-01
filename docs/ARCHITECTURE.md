@@ -20,14 +20,14 @@ flowchart TD
     SS["settingsStore (view over playerStore)"]
   end
   subgraph Services
-    Audio["audioService (expo-audio pool)"]
+    Audio["audioService (effects pool + theme music)"]
     Hap["hapticService (pattern table + expo-haptics driver)"]
     Store["storageService (SaveRepository) + migrationService"]
   end
   subgraph Pure["Pure TypeScript (no RN)"]
     Engine["src/engine: gameEngine, boardGenerator, boardSolver, wordValidator, scoring, comboEngine, adjacency, seededRandom"]
     Dict["src/dictionary: Dictionary (Set + trie)"]
-    Prog["src/progression: xpEngine, rewardEngine, achievementEngine, shopEngine"]
+    Prog["src/progression: xpEngine, rewardEngine, upgradeEngine, unlockEngine, achievementEngine, shopEngine"]
     Cfg["src/config: all tunables"]
   end
   Screens --> Comp --> Gest
@@ -51,8 +51,8 @@ flowchart TD
 | `engine/wordValidator.ts` | Path + word verdict (valid / duplicate / rejected / ignored) | pathValidator, dictionary |
 | `gestures/*` | Touch → tile selection, all worklets | engine/adjacency |
 | `dictionary/*` | Runtime lookup (Set), trie, rejection explanations | generated word data |
-| `progression/*` | XP curve, round rewards, achievements, shop | config |
-| `services/*` | Side effects behind interfaces (audio, haptics, storage) | expo modules |
+| `progression/*` | XP curve, upgrades + fractional carry, round rewards, automatic unlocks, achievements, cosmetic shop ([PROGRESSION.md](PROGRESSION.md)) | config |
+| `services/*` | Side effects behind interfaces (audio effects + per-theme music with crossfade, haptics, storage, migrations) | expo modules |
 | `store/*` | Zustand stores binding engines to UI | engine, progression, services |
 
 Services are reached through `services()` (`src/services/index.ts`), a tiny
@@ -121,8 +121,10 @@ Details: [GAME_ENGINE.md](GAME_ENGINE.md).
 - Per word: `SCORE_TABLE[length]` (9+ uses the 9 row) × combo multiplier,
   rounded to 10. Coins use the table without the multiplier.
 - End of round: `rewardEngine.applyRound()` updates lifetime stats and
-  per-mode bests, adds XP (`xpForRound`), pays level-up coins, evaluates
-  achievements and pays their bonus coins. It is idempotent per round id.
+  per-mode bests, adds XP and word coins multiplied by the upgrades (exact
+  fractional carry), pays fixed level-up coins, then `settleProgress` unlocks
+  achievements (fixed coins) and level/achievement cosmetics. It is
+  idempotent per round id. Score is never modified.
 
 ## How achievements are evaluated
 
@@ -168,19 +170,16 @@ persisted state. Details and the future server-migration plan:
 
 ## How-to guides
 
-### Add a new avatar (or mascot)
-1. Draw it: add an entry to `AVATAR_ART` (or `CHARACTER_ART`) in
-   `src/art/avatars.tsx`. Any component returning an element works, including
-   `<Image source={require('../../assets/avatars/x.png')} />`.
-2. Sell it: add a `ShopItem` to `src/config/shopConfig.ts` with a **new, stable
-   id** (`avatar.<name>`), `kind: 'avatar'`, `price`, optional
-   `requiresLevel`, and `artId` = the key from step 1.
-3. Nothing else: saves keep working because unknown/new ids are tolerated and
-   the shop lists items from config.
+### Add a new avatar or theme
+Content only, no engine or screen changes: drop the SVG/music file in
+`assets/`, run `npm run assets:build`, add an entry to
+`src/config/avatarConfig.ts` or `themeConfig.ts` with a new stable id. Full
+steps and file specifications: [ASSET_GUIDE.md](ASSET_GUIDE.md).
 
 ### Add an achievement
 1. If an existing condition type fits, just add a definition to
-   `ACHIEVEMENTS` with a new stable id.
+   `ACHIEVEMENTS` with a new stable id. To reward an exclusive avatar/theme,
+   give that cosmetic `unlock: { type: 'achievement', achievementId }`.
 2. For a new kind of condition: add a variant to `AchievementCondition`
    (`src/types/achievements.ts`), handle it in `isConditionMet` (and in
    `achievementProgress` if it has progress), and add any data it needs to
@@ -222,8 +221,8 @@ short (< 300 ms for tile notes). Tile notes must rise in pitch from `tile_0` to
 | Word data is bundled as `src/dictionary/generated/wordData.ts` (in addition to `assets/dictionary/words.txt`) | A JS module is bundled and available synchronously at launch; reading a `.txt` asset would need expo-file-system + async I/O on every launch. `words.txt` remains the human-readable generated artefact and is checked for consistency. |
 | `settingsStore` is a view over `playerStore` | Spec asks for a single authoritative source of player state and lists settings in the profile; one document = one atomic write. |
 | Extra service files: `expoAudio.ts`, `expoHapticDriver.ts`, `audioAssets.ts`, `createAppServices.ts`, `index.ts` | Keeps expo imports out of the testable service logic (dependency injection). |
-| `src/art/avatars.tsx` (SVG components) instead of image files in `assets/avatars` | Vector placeholders scale perfectly and are tiny; the registry is the swap point for real art. `assets/avatars`, `assets/characters`, `assets/themes` hold READMEs explaining this. |
-| `src/theme/cosmetics.ts` | Concrete styles for themes/tiles/trails/effects referenced by shop item ids. |
+| `src/assets/generated/*` (0.2.0) | Static SVG and music registries generated by `npm run assets:build`; Metro needs literal requires and cannot render raw SVG files without a transform. |
+| `src/theme/cosmetics.ts` | Resolves the equipped theme into the style objects the board components already used, so gameplay components did not change in 0.2.0. |
 | Extra UI components `Screen`, `Header`, `NavIcon` | Shared layout and original line icons. |
 | `app/debug.tsx`, `src/utils/debugFlags.ts`, `src/utils/perfMetrics.ts` | Developer tools (spec section 16). |
 | Extra scripts `generateSounds.py`, `vendorScowl.mjs` | Reproducible original audio; reproducible dictionary source. |

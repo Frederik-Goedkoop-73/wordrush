@@ -10,6 +10,7 @@ import { HapticService, nullHapticDriver } from '../../src/services/hapticServic
 import { MemoryStore, SaveRepository } from '../../src/services/storageService';
 import { useGameStore } from '../../src/store/gameStore';
 import { usePlayerStore } from '../../src/store/playerStore';
+import { bindSettingsToServices } from '../../src/store/settingsStore';
 
 const store = new MemoryStore();
 
@@ -118,6 +119,33 @@ describe('complete game lifecycle', () => {
     expect(reloaded.data.profile.equipped.theme).toBe('theme.aurora');
     const broke = usePlayerStore.getState().purchase('avatar.crown');
     expect(broke).toEqual({ ok: false, error: 'level_too_low' });
+  });
+
+  it('buys an upgrade once per tap and persists it', async () => {
+    usePlayerStore.getState().debug.addCoins(500);
+    const before = usePlayerStore.getState().save.profile.coins;
+    const tier = usePlayerStore.getState().save.profile.upgrades.coinBoost;
+    expect(usePlayerStore.getState().purchaseUpgrade('coinBoost', tier).ok).toBe(true);
+    // A second tap rendered with the old tier is refused, not charged.
+    expect(usePlayerStore.getState().purchaseUpgrade('coinBoost', tier)).toEqual({ ok: false, error: 'stale_tier' });
+    expect(usePlayerStore.getState().save.profile.coins).toBe(before - 100);
+    await configureServicesFlush();
+    const reloaded = await new SaveRepository(store).load();
+    expect(reloaded.data.profile.upgrades.coinBoost).toBe(tier + 1);
+  });
+
+  it('switches music when the equipped theme changes', () => {
+    const audio = new NullAudioService();
+    configureServices({ audio });
+    const unbind = bindSettingsToServices();
+    usePlayerStore.getState().equip('theme.midnight');
+    usePlayerStore.getState().equip('theme.aurora');
+    unbind();
+    expect(audio.calls.filter((c) => c.startsWith('music:'))).toEqual([
+      'music:aurora', // bound while Aurora was equipped
+      'music:midnight',
+      'music:aurora',
+    ]);
   });
 
   it('reset progress requires an explicit call and keeps settings', async () => {

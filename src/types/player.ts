@@ -1,12 +1,17 @@
 import type { GameMode } from '../engine/types';
+import type { UpgradeKind } from './progression';
 
 /** Bump when the saved shape changes and add a migration in migrationService. */
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 
 export interface Settings {
   haptics: boolean;
   sound: boolean;
   music: boolean;
+  /** 0..1, multiplies the base music level. */
+  musicVolume: number;
+  /** 0..1, multiplies the base sound-effect level. */
+  sfxVolume: number;
   /** 'system' follows the OS "Reduce Motion" setting. */
   reducedMotion: 'system' | 'on' | 'off';
 }
@@ -21,17 +26,35 @@ export interface PlayerStats {
   gamesByMode: Record<GameMode, number>;
 }
 
+/** One avatar and one theme equipped at a time. */
 export interface EquippedItems {
   avatar: string;
-  character: string;
   theme: string;
-  tile: string;
-  trail: string;
-  celebration: string;
 }
 
 export interface UnlockedAchievement {
   unlockedAt: string;
+}
+
+/** Purchased tier (0..10) per permanent upgrade. */
+export type UpgradeTiers = Record<UpgradeKind, number>;
+
+/**
+ * Fractional reward remainders in hundredths (0..99). A 1.1x boost on 37
+ * coins pays 40 and carries 0.70 to the next round, so nothing is lost or
+ * rounded in the player's favour.
+ */
+export interface RewardCarry {
+  xp: number;
+  coins: number;
+}
+
+/** Human-readable record of what a schema migration changed. */
+export interface MigrationNote {
+  at: string;
+  fromVersion: number;
+  toVersion: number;
+  notes: string[];
 }
 
 export interface PlayerProfile {
@@ -42,10 +65,14 @@ export interface PlayerProfile {
   coins: number;
   stats: PlayerStats;
   achievements: Record<string, UnlockedAchievement>;
+  /** Owned cosmetic ids (avatars and themes). */
   unlockedItems: string[];
   equipped: EquippedItems;
+  upgrades: UpgradeTiers;
+  rewardCarry: RewardCarry;
   /** Recently applied round ids: guards against double rewards. */
   processedRounds: string[];
+  migrationLog: MigrationNote[];
 }
 
 export interface SaveData {

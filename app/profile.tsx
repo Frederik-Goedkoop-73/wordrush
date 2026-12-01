@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { renderAvatar } from '../src/art/avatars';
+import { Avatar } from '../src/components/ui/Avatar';
 import { Card } from '../src/components/ui/Card';
 import { CoinBalance } from '../src/components/ui/CoinBalance';
 import { Header } from '../src/components/ui/Header';
@@ -7,7 +7,9 @@ import { Screen } from '../src/components/ui/Screen';
 import { XPBar } from '../src/components/ui/XPBar';
 import { ACHIEVEMENTS } from '../src/config/achievementConfig';
 import { GAME_MODES, MODE_ORDER } from '../src/config/gameConfig';
-import { SHOP_ITEMS } from '../src/config/shopConfig';
+import { COSMETICS } from '../src/config/cosmeticConfig';
+import { UPGRADES, UPGRADE_ORDER } from '../src/config/upgradeConfig';
+import { multiplierFor, upgradeTier } from '../src/progression/upgradeEngine';
 import { useCosmetics } from '../src/hooks/useCosmetics';
 import { usePlayerStore } from '../src/store/playerStore';
 import { colors } from '../src/theme/colors';
@@ -17,14 +19,14 @@ import { formatDuration, formatNumber } from '../src/utils/formatting';
 
 export default function Profile() {
   const profile = usePlayerStore((s) => s.save.profile);
-  const { avatarArt } = useCosmetics();
+  const { avatarId } = useCosmetics();
   const s = profile.stats;
-  const owned = profile.unlockedItems.filter((id) => SHOP_ITEMS.some((i) => i.id === id)).length;
+  const owned = profile.unlockedItems.filter((id) => COSMETICS.some((i) => i.id === id)).length;
   return (
     <Screen scroll style={styles.screen}>
       <Header title="Profile" right={<CoinBalance />} />
       <View style={styles.hero}>
-        {renderAvatar(avatarArt, 88)}
+        <Avatar avatarId={avatarId} size={88} />
         <View style={{ flex: 1 }}>
           <XPBar xp={profile.xp} />
         </View>
@@ -43,6 +45,19 @@ export default function Profile() {
         </View>
       </Card>
       <Card style={styles.gap}>
+        <Text style={[typography.label, { color: colors.textMuted }]}>Upgrades</Text>
+        <View style={styles.grid}>
+          {UPGRADE_ORDER.map((k) => (
+            <Stat
+              key={k}
+              label={UPGRADES[k].name}
+              value={`×${multiplierFor(profile, k).toFixed(1)}`}
+              sub={`Tier ${upgradeTier(profile, k)}/10`}
+            />
+          ))}
+        </View>
+      </Card>
+      <Card style={styles.gap}>
         <Text style={[typography.label, { color: colors.textMuted }]}>Lifetime</Text>
         <View style={styles.grid}>
           <Stat label="Words found" value={formatNumber(s.totalWordsFound)} />
@@ -51,7 +66,7 @@ export default function Profile() {
           <Stat label="Best combo" value={s.bestCombo ? `×${s.bestCombo}` : '—'} />
           <Stat label="Longest word" value={s.longestWord ? s.longestWord.toUpperCase() : '—'} wide />
           <Stat label="Achievements" value={`${Object.keys(profile.achievements).length}/${ACHIEVEMENTS.length}`} />
-          <Stat label="Items owned" value={`${owned}/${SHOP_ITEMS.length}`} />
+          <Stat label="Collection" value={`${owned}/${COSMETICS.length}`} />
         </View>
       </Card>
     </Screen>

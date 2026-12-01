@@ -9,7 +9,7 @@ import Animated, {
   withTiming,
   Easing,
 } from 'react-native-reanimated';
-import { renderAvatar, renderCharacter } from '../src/art/avatars';
+import { Avatar } from '../src/components/ui/Avatar';
 import { Button } from '../src/components/ui/Button';
 import { CoinBalance } from '../src/components/ui/CoinBalance';
 import { NavIcon, type NavIconName } from '../src/components/ui/NavIcon';
@@ -32,7 +32,7 @@ let lastMode: GameMode = 'classic';
 export default function Home() {
   const profile = usePlayerStore((s) => s.save.profile);
   const pending = usePlayerStore((s) => s.pendingToasts.length);
-  const { avatarArt, characterArt } = useCosmetics();
+  const { avatarId } = useCosmetics();
   const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<GameMode>(lastMode);
 
@@ -68,7 +68,7 @@ export default function Home() {
           onPress={() => router.push('/profile')}
           style={styles.avatar}
         >
-          {renderAvatar(avatarArt, 52)}
+          <Avatar avatarId={avatarId} size={52} />
         </Pressable>
         <View style={styles.flex}>
           <XPBar xp={profile.xp} compact />
@@ -80,7 +80,10 @@ export default function Home() {
         <Text style={[typography.display, styles.logo]} accessibilityRole="header">
           Word<Text style={{ color: colors.accent }}>Rush</Text>
         </Text>
-        <Animated.View style={bobStyle}>{renderCharacter(characterArt, 120)}</Animated.View>
+        {/* The equipped avatar replaces the retired mascot as the home hero. */}
+        <Animated.View style={bobStyle}>
+          <Avatar avatarId={avatarId} size={120} />
+        </Animated.View>
         <Text style={[typography.body, { color: colors.textMuted }]}>
           Best {GAME_MODES[mode].label}:{' '}
           <Text style={{ color: colors.text, fontWeight: '800' }}>{formatNumber(profile.stats.bestScores[mode])}</Text>

@@ -129,13 +129,14 @@ app/                 Expo Router screens (home, game, results, shop, achievement
 src/engine/          Pure game logic: board generation, solver, validation, scoring, combo, session state machine
 src/gestures/        UI-thread gesture pipeline: hit testing, interpolation, selection rules, pan hook
 src/dictionary/      Runtime dictionary (Set + typed-array trie) and generated word data
-src/progression/     XP/levels, round rewards, achievements, shop (pure functions)
+src/progression/     XP curve, round rewards, upgrades, unlocks, achievements, shop (pure functions)
 src/services/        Audio, haptics, storage, migrations behind interfaces + service container
 src/store/           Zustand stores: game (round), player (single source of truth), settings (view over player)
 src/components/      Game HUD + board components, shared UI components
-src/config/          Every tunable value (game, scoring, progression, achievements, shop)
-src/theme/           Colours, typography, spacing, animation timings, cosmetic styles
-src/art/             Original SVG avatar and mascot art
+src/config/          Every tunable value (game, scoring, progression, upgrades, avatars, themes, achievements)
+src/theme/           Colours, typography, spacing, animation timings, theme style resolution
+src/assets/generated/ Static SVG + music registries (npm run assets:build)
+assets/avatars, assets/themes/backgrounds, assets/music  Content files (see docs/ASSET_GUIDE.md)
 assets/              Audio (generated), icons, generated dictionary (words.txt + metadata.json)
 data/dictionary/     Dictionary SOURCE: vendored SCOWL lists + curated 3-letter/allow/deny lists
 scripts/             buildDictionary.py, validateDictionary.py, analyseBoards.ts, generateSounds.py, vendorScowl.mjs

@@ -8,6 +8,7 @@ export type AchievementCondition =
   | { type: 'combo'; count: number }
   | { type: 'score_in_mode'; mode: GameMode; score: number }
   | { type: 'games_played'; count: number }
+  /** Non-starter avatars + themes owned (any acquisition method). */
   | { type: 'items_unlocked'; count: number }
   | { type: 'personal_best' };
 
@@ -18,6 +19,7 @@ export interface AchievementDefinition {
   description: string;
   /** Glyph shown in the badge (placeholder art, replaceable). */
   icon: string;
+  /** Fixed coin bonus, paid once, never boosted by upgrades. */
   rewardCoins: number;
   condition: AchievementCondition;
 }

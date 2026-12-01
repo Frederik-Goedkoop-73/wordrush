@@ -1,5 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { loadBundledDictionary } from '../../dictionary/dictionaryService';
+import { useCosmetics } from '../../hooks/useCosmetics';
 import { useGameStore } from '../../store/gameStore';
 import { colors } from '../../theme/colors';
 import { typography } from '../../theme/typography';
@@ -14,7 +15,9 @@ export function CurrentWord() {
   const word = useGameStore((s) => s.currentWord);
   const found = useGameStore((s) => (word ? (s.session?.foundSet.has(word) ?? false) : false));
   const isWord = word.length >= MIN_WORD_LENGTH && loadBundledDictionary().has(word);
-  const color = !word ? colors.textSubtle : found ? colors.warning : isWord ? colors.accent : colors.text;
+  // Neutral text follows the equipped theme; the live hints (mint/amber) are fixed.
+  const { text } = useCosmetics();
+  const color = !word ? colors.textSubtle : found ? colors.warning : isWord ? colors.accent : text.primary;
   return (
     <View style={styles.wrap} accessibilityLiveRegion="polite">
       <Text

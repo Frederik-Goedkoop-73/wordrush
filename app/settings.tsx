@@ -27,7 +27,19 @@ export default function Settings() {
       <Header title="Settings" />
       <Card style={styles.gap}>
         <Toggle label="Sound effects" value={settings.sound} onChange={(v) => updateSettings({ sound: v })} />
+        <Volume
+          label="Effects volume"
+          value={settings.sfxVolume}
+          disabled={!settings.sound}
+          onChange={(v) => updateSettings({ sfxVolume: v })}
+        />
         <Toggle label="Music" value={settings.music} onChange={(v) => updateSettings({ music: v })} />
+        <Volume
+          label="Music volume"
+          value={settings.musicVolume}
+          disabled={!settings.music}
+          onChange={(v) => updateSettings({ musicVolume: v })}
+        />
         <Toggle label="Haptics" value={settings.haptics} onChange={(v) => updateSettings({ haptics: v })} />
         <View style={styles.gapSm}>
           <Text style={[typography.body, { color: colors.text }]}>Reduced motion</Text>
@@ -69,7 +81,8 @@ export default function Settings() {
       <Card style={styles.gapSm}>
         <Text style={[typography.label, { color: colors.textMuted }]}>Progress</Text>
         <Text style={[typography.body, { color: colors.textMuted }]}>
-          Resetting removes your level, coins, items, achievements and records on this device. Settings are kept.
+          Resetting removes your level, coins, upgrades, avatars, themes, achievements and records on this device.
+          Settings are kept.
         </Text>
         <Button
           label={resetDone ? 'Progress reset' : 'Reset progress'}
@@ -102,6 +115,44 @@ export default function Settings() {
   );
 }
 
+/** 0-100% in steps of 10 (no slider dependency; large touch targets). */
+function Volume({
+  label,
+  value,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  disabled: boolean;
+  onChange: (v: number) => void;
+}) {
+  const pct = Math.round(value * 100);
+  const step = (d: number) => onChange(Math.max(0, Math.min(100, pct + d)) / 100);
+  return (
+    <View
+      style={[styles.toggle, disabled && { opacity: 0.5 }]}
+      accessible
+      accessibilityRole="adjustable"
+      accessibilityLabel={label}
+      accessibilityValue={{ min: 0, max: 100, now: pct, text: `${pct}%` }}
+      accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+      onAccessibilityAction={(e) => step(e.nativeEvent.actionName === 'increment' ? 10 : -10)}
+    >
+      <Text style={[typography.body, { color: colors.textMuted }]}>{label}</Text>
+      <View style={styles.stepper}>
+        <Pressable onPress={() => step(-10)} style={styles.stepBtn} hitSlop={6} testID={`${label}-down`}>
+          <Text style={[typography.heading, { color: colors.text }]}>−</Text>
+        </Pressable>
+        <Text style={[typography.number, styles.stepValue]}>{pct}%</Text>
+        <Pressable onPress={() => step(10)} style={styles.stepBtn} hitSlop={6} testID={`${label}-up`}>
+          <Text style={[typography.heading, { color: colors.text }]}>+</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+}
+
 function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
   return (
     <View style={styles.toggle}>
@@ -123,6 +174,16 @@ const styles = StyleSheet.create({
   gapSm: { gap: spacing.sm },
   toggle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   segment: { flexDirection: 'row', gap: spacing.xs },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  stepBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.md,
+    backgroundColor: colors.backgroundDeep,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepValue: { color: colors.text, minWidth: 56, textAlign: 'center' },
   segBtn: {
     flex: 1,
     minHeight: 44,

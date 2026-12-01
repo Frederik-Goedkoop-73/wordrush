@@ -1,9 +1,12 @@
 # Game balance
 
-All values live in `src/config/`. Numbers below were measured with
-`npm run boards:analyse -- 2000` (Node 22, dictionary v1).
+All values live in `src/config/`. Progression rules are described in
+[PROGRESSION.md](PROGRESSION.md); this page holds the numbers and how they
+were checked.
 
 ## Boards
+
+Measured with `npm run boards:analyse -- 2000` (Node 22, dictionary v1).
 
 | Metric (2,000 boards) | min | p5 | median | p95 | max |
 |---|---|---|---|---|---|
@@ -13,42 +16,111 @@ All values live in `src/config/`. Numbers below were measured with
 | Gated boards: attempts needed | 1 | 1 | 1 | 5 | 15 |
 
 The gate (`BOARD_QUALITY`): ≥ 40 common words, ≥ 6 common words of 5+ letters,
-≤ 400 common words, up to 40 attempts. 49% of raw boards pass; no gated board
-needed the best-of-40 fallback in the sample. Generation takes ~0.25 ms median
-in Node (expect several times more on Hermes: measure with Debug ›
-Performance › Benchmark).
+≤ 400 common words, up to 40 attempts.
 
-## Scoring (spec table)
+## Scoring (unchanged)
 
 | Length | 3 | 4 | 5 | 6 | 7 | 8 | 9+ |
 |---|---|---|---|---|---|---|---|
 | Points | 100 | 200 | 400 | 700 | 1100 | 1600 | 2200 |
 | Coins | 1 | 2 | 3 | 5 | 8 | 12 | 16 |
 
-Combo: accepted words within 3 s of the previous accepted word; multipliers
-1.0, 1.1, 1.2, 1.3, 1.4 (cap). Points are multiplied and rounded to 10; coins
-are not multiplied (assumption: keeps the cosmetic economy predictable; flip
-`COMBO_APPLIES_TO_COINS` to change). Long-word celebration from 6 letters;
-combo milestones at 3, 5, 8, 12.
+Combo multipliers 1.0–1.4 apply to points only. Score is never affected by
+upgrades.
 
-## Progression
+## Economy simulation
 
-- XP per word = 10 + 5 × (length − 3); +25 per completed round.
-- Level n → n+1 needs 200 + 75 × (n − 1) XP (level 2 at 200, level 10 at 4,050
-  total, level 20 at 16,325). Cap 99.
-- Level-up bonus coins = 20 + 10 × floor(level / 5).
+`npm run economy:simulate -- 1500 3` plays Classic rounds through the real
+code: board generator → game engine (`submitPath`, combos, scoring, coins) →
+`summarizeSession` → `rewardEngine.applyRound` (upgrades, carry, level-up
+coins, achievements, unlocks) → shop/upgrade engines. Only the player is
+modelled. Full output: [ECONOMY_SIMULATION.md](ECONOMY_SIMULATION.md).
 
-A typical Classic round (15–25 words) earns ~250–450 XP and 30–60 coins before
-achievement bonuses, so the first cheap items (120–150 coins) unlock after
-2–4 rounds and the most expensive (600, level 10) after a few dozen.
+**Player model (assumption, no telemetry yet).** For each common word on the
+board the player finds it with probability `p3 × decay^(length − 3)`, capped by
+how many words they can enter in 90 s; finds are spread over the round.
 
-## Shop
+| Profile | p3 | decay | max words | Result: words/round | score | base XP | base coins |
+|---|---|---|---|---|---|---|---|
+| Casual | 0.25 | 0.60 | 14 | 9.9 | 1,925 | 158 | 16.9 |
+| Regular | 0.40 | 0.72 | 24 | 18.2 | 4,038 | 278 | 33.4 |
+| Expert | 0.62 | 0.82 | 40 | 31.3 | 8,102 | 477 | 61.5 |
 
-13 paid cosmetic items (120–600 coins; two need level 5 or 10) plus 6 free
-starter items. No energy, timers, loot boxes or pay-to-win.
+The 0.1 docs estimated 15–25 words and 250–450 XP for a typical Classic round;
+the Regular profile sits inside that range.
+
+**Strategies.** Upgrades first (buy the cheapest next tier whenever
+affordable, cosmetics only after both are maxed); Cosmetics first (save for
+the cheapest eligible cosmetic, upgrades only when none is eligible); Mixed
+(buy whichever of the two is cheaper).
+
+### Results (median of 3 players, 1,500 rounds each, 2 min per round)
+
+Rounds to reach a level:
+
+| Player | Strategy | L5 | L10 | L20 | L30 | L50 |
+|---|---|---|---|---|---|---|
+| Casual | Upgrades first | 5 | 12 | 62 | 204 | 922 (31 h) |
+| Casual | Cosmetics first | 5 | 13 | 76 | 270 | 1,079 (36 h) |
+| Casual | Mixed | 5 | 12 | 64 | 214 | 963 (32 h) |
+| Regular | Upgrades first | 3 | 7 | 34 | 116 | 510 (17 h) |
+| Regular | Cosmetics first | 3 | 8 | 43 | 149 | 587 (20 h) |
+| Regular | Mixed | 3 | 7 | 35 | 121 | 533 (18 h) |
+| Expert | Upgrades first | 2 | 4 | 20 | 67 | 299 (10 h) |
+| Expert | Cosmetics first | 2 | 5 | 26 | 86 | 343 (11 h) |
+| Expert | Mixed | 2 | 4 | 21 | 71 | 311 (10 h) |
+
+Rounds to purchase milestones:
+
+| Player | Strategy | First upgrade | Both tier 5 | Both maxed | First cosmetic | All purchasable cosmetics |
+|---|---|---|---|---|---|---|
+| Casual | Upgrades first | 2 | 101 | 1,030 | 1,036 | 1,300 |
+| Casual | Cosmetics first | 181 | 503 | 1,455 | 3 | 441 |
+| Casual | Mixed | 2 | 175 | 1,356 | 7 | 1,017 |
+| Regular | Upgrades first | 1 | 51 | 517 | 520 | 663 |
+| Regular | Cosmetics first | 95 | 258 | 737 | 1 | 238 |
+| Regular | Mixed | 1 | 90 | 687 | 3 | 510 |
+| Expert | Upgrades first | 1 | 27 | 289 | 291 | 367 |
+| Expert | Cosmetics first | 50 | 140 | 407 | 1 | 133 |
+| Expert | Mixed | 1 | 46 | 383 | 2 | 286 |
+
+### Reading the results
+
+- **Early pacing is fast by design.** The flat 200 XP for levels 1–5 gives a
+  Regular player a level per round at the start and level 10 in ~7 rounds
+  (~15 min). The quadratic term then takes over: L20 ≈ 1 h, L30 ≈ 4 h,
+  L50 ≈ 17–20 h for a Regular player.
+- **Upgrades matter but do not dominate.** Upgrades-first reaches L50 ~13%
+  sooner than cosmetics-first (Regular: 510 vs 587 rounds). The first tier is
+  affordable after 1–2 rounds, so every player sees the mechanic early.
+- **Not inflationary while there is something to buy.** Unspent balances stay
+  in the hundreds while players are working through the catalogue (Regular,
+  mixed: 397–797 coins at rounds 50–250). Total coin sink today is
+  36,050 (upgrades) + 10,050 (cosmetics) = 46,100 coins.
+- **The sink runs out.** Once everything is bought (Regular ≈ 700 rounds,
+  ≈ 23 h), coins accumulate (Regular ≈ 22,000 at round 1,000). This is a
+  content-volume limit, not a curve problem: each new purchasable avatar or
+  theme extends it. Worth revisiting before release.
+- **Skill-gated exclusives.** Score Legend (10,000 in Classic, avatar.laureate)
+  was not reached by the Casual or Regular model in 1,500 rounds; Lightning
+  (8 words in 10 s) not by Casual. That is intended for Epic/Legendary
+  exclusives but means some players never see them.
+- **Not simulated:** Blitz and Zen. Zen is untimed, so a patient player can
+  earn far more per round than in Classic; the simulation does not model that.
+
+### Recommendation
+
+Keep the provisional values for the beta: the curve meets the brief
+(fast start, meaningful mid-game, long tail), and the upgrade prices pace the
+two upgrades over roughly the same horizon as levels 40–50. Optional tweaks
+to consider with real play data: raise `quadratic` to 9–10 if L50 in ~17 h
+feels too quick; add more purchasable content (or a higher-priced Legendary
+tier) before coins pile up after ~700 rounds.
 
 ## Tuning checklist
 
 - Too many weak boards → raise `minCommonWords` (cost: more attempts).
-- Rounds feel too short/long → `GAME_MODES` durations.
-- Economy too slow → shop prices first, then coin table.
+- Levels too fast/slow → `XP_CURVE.quadratic` (late game) or `flatXp` (early).
+- Coins piling up → more purchasable cosmetics or higher Legendary prices.
+- Upgrades too strong → lower `PERCENT_PER_TIER`, or raise late tier prices.
+- After any change: `npm run economy:simulate` and update this page.

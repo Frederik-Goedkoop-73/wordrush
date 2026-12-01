@@ -37,3 +37,18 @@
    registries (`src/art`, `assets/audio`).
 7. Optional accounts/cloud save following DATA_MODEL.md › Future online accounts.
 8. Crash reporting (opt-in, privacy-reviewed) before a public release.
+
+## Progression 0.2.0
+
+- All theme music, 5 avatar SVGs, the Aurora background and all theme colour
+  palettes are placeholders; 9 avatars have no art yet and show an initial.
+- Music loop gaps, crossfade smoothness and interruption resume are untested
+  on physical iOS/Android devices (unit-tested with a fake player; web export
+  smoke-tested only). AAC may leave a tiny loop gap on some Android devices;
+  see AUDIO.md.
+- Theme text colours apply to the current word on the game screen; menus and
+  cards keep the global navy UI palette for all themes.
+- Economy simulation models Classic only, with assumed player skill; Zen
+  (untimed) can earn much more per round. Revisit with real play data.
+- Coins accumulate once a player owns everything (~700 rounds for a regular
+  player); needs more purchasable content before release.

@@ -5,22 +5,23 @@
  */
 import { create } from 'zustand';
 import { ACHIEVEMENTS } from '../config/achievementConfig';
-import { findShopItem } from '../config/shopConfig';
+import { findCosmetic } from '../config/cosmeticConfig';
 import type { RoundSummary } from '../engine/gameEngine';
-import { evaluateAchievements } from '../progression/achievementEngine';
-import { applyRound, grantAchievements, type RoundRewards } from '../progression/rewardEngine';
+import { applyRound, grantAchievements, settleProgress, type RoundRewards } from '../progression/rewardEngine';
 import { equipItem, purchaseItem } from '../progression/shopEngine';
+import { buyUpgrade } from '../progression/upgradeEngine';
 import { services } from '../services';
 import { createDefaultSave } from '../services/migrationService';
 import type { AchievementDefinition } from '../types/achievements';
 import type { PlayerProfile, SaveData, Settings } from '../types/player';
-import type { PurchaseError } from '../types/shop';
+import type { CosmeticDefinition, PurchaseError, UpgradeKind } from '../types/progression';
 import { createLogger } from '../utils/logger';
 
 const log = createLogger('player');
 
 export type PurchaseOutcome =
-  { ok: true; newAchievements: AchievementDefinition[] } | { ok: false; error: PurchaseError };
+  | { ok: true; newAchievements: AchievementDefinition[]; newCosmetics: CosmeticDefinition[] }
+  | { ok: false; error: PurchaseError };
 
 interface PlayerState {
   status: 'loading' | 'ready';
@@ -31,7 +32,13 @@ interface PlayerState {
 
   init(): Promise<void>;
   applyRoundResult(summary: RoundSummary): RoundRewards;
+  /** Buy an avatar or theme with coins. */
   purchase(itemId: string): PurchaseOutcome;
+  /**
+   * Buy the next tier of an upgrade. `expectedTier` is the tier the UI
+   * showed; a stale value (double tap) is refused instead of buying twice.
+   */
+  purchaseUpgrade(kind: UpgradeKind, expectedTier: number): PurchaseOutcome;
   equip(itemId: string): void;
   updateSettings(patch: Partial<Settings>): void;
   resetProgress(): Promise<void>;
@@ -56,12 +63,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     return save;
   };
 
-  const withAchievementCheck = (
-    profile: PlayerProfile,
-  ): { profile: PlayerProfile; unlocked: AchievementDefinition[] } => {
-    const unlocked = evaluateAchievements(ACHIEVEMENTS, { profile });
-    if (unlocked.length === 0) return { profile, unlocked };
-    return { profile: grantAchievements(profile, unlocked, nowIso()).profile, unlocked };
+  /** Commit a purchase result after settling achievements/unlocks it may complete. */
+  const commitPurchase = (profile: PlayerProfile): PurchaseOutcome => {
+    const settled = settleProgress(profile, {}, nowIso());
+    commit({ profile: settled.profile });
+    if (settled.achievements.length) set({ pendingToasts: [...get().pendingToasts, ...settled.achievements] });
+    return { ok: true, newAchievements: settled.achievements, newCosmetics: settled.cosmetics };
   };
 
   return {
@@ -88,10 +95,13 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     purchase(itemId) {
       const result = purchaseItem(get().save.profile, itemId);
       if (!result.ok) return { ok: false, error: result.error };
-      const checked = withAchievementCheck(result.profile);
-      commit({ profile: checked.profile });
-      if (checked.unlocked.length) set({ pendingToasts: [...get().pendingToasts, ...checked.unlocked] });
-      return { ok: true, newAchievements: checked.unlocked };
+      return commitPurchase(result.profile);
+    },
+
+    purchaseUpgrade(kind, expectedTier) {
+      const result = buyUpgrade(get().save.profile, kind, expectedTier);
+      if (!result.ok) return { ok: false, error: result.error };
+      return commitPurchase(result.profile);
     },
 
     equip(itemId) {
@@ -126,7 +136,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       },
       addXp(n) {
         const p = get().save.profile;
-        commit({ profile: { ...p, xp: Math.max(0, p.xp + n) } });
+        // Level rewards are granted as if earned normally (no level-up coins).
+        commit({ profile: settleProgress({ ...p, xp: Math.max(0, p.xp + n) }, {}, nowIso()).profile });
       },
       unlockAchievement(id) {
         const def = ACHIEVEMENTS.find((a) => a.id === id);
@@ -134,7 +145,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         const p = get().save.profile;
         const granted = grantAchievements(p, [def], nowIso());
         if (granted.profile !== p) {
-          commit({ profile: granted.profile });
+          commit({ profile: settleProgress(granted.profile, {}, nowIso()).profile });
           set({ pendingToasts: [...get().pendingToasts, def] });
         }
       },
@@ -153,5 +164,5 @@ export const selectXp = (s: PlayerState) => s.save.profile.xp;
 export const selectEquipped = (s: PlayerState) => s.save.profile.equipped;
 
 export function isKnownItem(id: string): boolean {
-  return !!findShopItem(id);
+  return !!findCosmetic(id);
 }

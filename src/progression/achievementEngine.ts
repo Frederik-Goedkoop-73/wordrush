@@ -3,7 +3,7 @@
  * only knows how to test each condition type. Already-unlocked achievements
  * are never returned again, which makes evaluation idempotent.
  */
-import { DEFAULT_ITEM_IDS } from '../config/shopConfig';
+import { DEFAULT_COSMETIC_IDS, findCosmetic } from '../config/cosmeticConfig';
 import type { RoundSummary } from '../engine/gameEngine';
 import type { AchievementCondition, AchievementDefinition, AchievementProgress } from '../types/achievements';
 import type { PlayerProfile } from '../types/player';
@@ -48,7 +48,7 @@ export function isConditionMet(c: AchievementCondition, ctx: AchievementContext)
       return profile.stats.totalGamesPlayed >= c.count;
     case 'items_unlocked':
       // Starter items do not count towards "unlocking".
-      return purchasedCount(profile) >= c.count;
+      return collectedCount(profile) >= c.count;
     case 'personal_best':
       return ctx.personalBestBeaten === true;
   }
@@ -78,14 +78,15 @@ export function achievementProgress(def: AchievementDefinition, profile: PlayerP
     case 'games_played':
       return clamp(profile.stats.totalGamesPlayed, c.count);
     case 'items_unlocked':
-      return clamp(purchasedCount(profile), c.count);
+      return clamp(collectedCount(profile), c.count);
     default:
       return { current: done ? 1 : 0, target: 1 };
   }
 }
 
-const DEFAULT_IDS: ReadonlySet<string> = new Set(DEFAULT_ITEM_IDS);
+const DEFAULT_IDS: ReadonlySet<string> = new Set(DEFAULT_COSMETIC_IDS);
 
-function purchasedCount(profile: PlayerProfile): number {
-  return profile.unlockedItems.filter((id) => !DEFAULT_IDS.has(id)).length;
+/** Non-starter avatars and themes owned, however they were obtained. */
+export function collectedCount(profile: PlayerProfile): number {
+  return profile.unlockedItems.filter((id) => !DEFAULT_IDS.has(id) && !!findCosmetic(id)).length;
 }

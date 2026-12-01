@@ -45,6 +45,16 @@ export const TILE_NOTE_ASSETS: readonly number[] = [
   require('../../assets/audio/tile_9.wav'),
 ];
 
-export const MUSIC_ASSET: number = require('../../assets/audio/music_loop.wav');
+/**
+ * Theme music lives in assets/music/ and is registered by
+ * `npm run assets:build` (src/assets/generated/musicRegistry.ts).
+ * Each theme names its track in src/config/themeConfig.ts.
+ */
+export { MUSIC_TRACKS } from '../assets/generated/musicRegistry';
+export const DEFAULT_MUSIC_KEY = 'midnight';
 
+/** Mix levels before the player's volume settings are applied. */
 export const VOLUMES = { effects: 0.8, tiles: 0.55, music: 0.28 } as const;
+
+/** Music crossfade when switching themes. */
+export const MUSIC_CROSSFADE_MS = 1200;

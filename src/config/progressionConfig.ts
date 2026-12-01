@@ -1,23 +1,33 @@
 /**
- * XP and level curve. Values are initial balancing guesses (spec section 8
- * asks for a "configurable progression curve"); see docs/GAME_BALANCE.md.
+ * XP, level curve and fixed level rewards. All values are provisional and
+ * were checked with `npm run economy:simulate` (docs/GAME_BALANCE.md).
  */
 
-/** XP for one accepted word: base + perExtraLetter * (length - 3). */
+/** XP for one accepted word: base + perExtraLetter * (length - 3). Unchanged from v0.1. */
 export const XP_PER_WORD = { base: 10, perExtraLetter: 5 } as const;
 
 /** Flat XP for finishing a round (any mode), so short rounds still progress. */
 export const XP_ROUND_COMPLETE = 25;
 
 /**
- * XP needed to go from level n to n+1 = LEVEL_BASE_XP + LEVEL_STEP_XP * (n - 1).
- * Level 1->2: 200 XP (~1 Classic round), 10->11: 875 XP, 30->31: 2375 XP.
+ * Hybrid level curve. XP needed to go from `level` to `level + 1`:
+ *   level <= flatUntilLevel : flatXp
+ *   otherwise               : base + quadratic * (level - flatUntilLevel)^2
+ * Defaults: 200 XP for levels 1-5, then 200 + 8 * (level - 5)^2.
  */
-export const LEVEL_BASE_XP = 200;
-export const LEVEL_STEP_XP = 75;
+export const XP_CURVE = {
+  flatUntilLevel: 5,
+  flatXp: 200,
+  base: 200,
+  quadratic: 8,
+} as const;
+
 export const MAX_LEVEL = 99;
 
-/** Coins granted on reaching a new level. */
+/**
+ * Fixed coins granted on reaching a new level (prize pacing). Not affected
+ * by the Coin Boost upgrade.
+ */
 export function levelUpCoins(newLevel: number): number {
   return 20 + Math.floor(newLevel / 5) * 10;
 }

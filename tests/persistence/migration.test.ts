@@ -1,18 +1,179 @@
-import { SHOP_ITEMS } from '../../src/config/shopConfig';
-import { createDefaultSave, migrateSave, sanitize } from '../../src/services/migrationService';
-import { SCHEMA_VERSION } from '../../src/types/player';
+import {
+  createDefaultSave,
+  mapV1XpToCurrentCurve,
+  migrateSave,
+  sanitize,
+  v1LevelInfo,
+  v1TotalXpForLevel,
+} from '../../src/services/migrationService';
+import { levelForXp, totalXpForLevel } from '../../src/progression/xpEngine';
+import { SCHEMA_VERSION, type SaveData } from '../../src/types/player';
 import { NOW } from '../helpers/profiles';
 
+/** A realistic 0.1.0 (schema v1) save, as written by the previous build. */
+function v1Save(patch: Record<string, unknown> = {}) {
+  return {
+    schemaVersion: 1,
+    updatedAt: '2026-11-30T10:00:00.000Z',
+    settings: { haptics: true, sound: false, music: true, reducedMotion: 'on' },
+    profile: {
+      id: 'local-abc',
+      createdAt: '2026-11-01T10:00:00.000Z',
+      xp: 4950, // v1: level 10 (4,500) + 450 of 875 towards 11
+      coins: 300,
+      stats: {
+        totalWordsFound: 420,
+        totalGamesPlayed: 12,
+        totalPlayTimeMs: 1_000_000,
+        longestWord: 'planets',
+        bestCombo: 4,
+        bestScores: { classic: 4200, blitz: 900, zen: 0 },
+        gamesByMode: { classic: 10, blitz: 2, zen: 0 },
+      },
+      achievements: {
+        'ach.first_word': { unlockedAt: '2026-11-01T10:01:00.000Z' },
+        'ach.word_hunter': { unlockedAt: '2026-11-02T10:01:00.000Z' },
+        'ach.long_shot': { unlockedAt: '2026-11-03T10:01:00.000Z' },
+      },
+      unlockedItems: [
+        'avatar.spark',
+        'char.pip',
+        'theme.midnight',
+        'tile.paper',
+        'trail.mint',
+        'fx.sparkle',
+        'avatar.comet',
+        'theme.aurora',
+        'char.mo',
+        'tile.candy',
+        'trail.sunset',
+        'fx.confetti',
+      ],
+      equipped: {
+        avatar: 'avatar.comet',
+        character: 'char.mo',
+        theme: 'theme.aurora',
+        tile: 'tile.candy',
+        trail: 'trail.sunset',
+        celebration: 'fx.confetti',
+      },
+      processedRounds: ['round-1', 'round-2'],
+      ...patch,
+    },
+  };
+}
+
+describe('v1 -> v2 XP mapping', () => {
+  it('reproduces the v1 curve', () => {
+    expect(v1TotalXpForLevel(2)).toBe(200);
+    expect(v1TotalXpForLevel(10)).toBe(4500);
+    expect(v1LevelInfo(4950).level).toBe(10);
+    expect(v1LevelInfo(4499).level).toBe(9);
+  });
+
+  it('keeps the level and the percentage progress inside it', () => {
+    const m = mapV1XpToCurrentCurve(4950);
+    expect(m.level).toBe(10);
+    expect(levelForXp(m.xp)).toBe(10);
+    // 450/875 = 51.4% of the new 400 XP step = 205
+    expect(m.xp).toBe(totalXpForLevel(10) + 205);
+  });
+
+  it('never loses or gains a level, from level 1 to 99', () => {
+    for (let level = 1; level <= 99; level++) {
+      for (const frac of [0, 0.5, 0.99]) {
+        const need = 200 + 75 * (level - 1);
+        const oldXp = Math.floor(v1TotalXpForLevel(level) + (level < 99 ? frac * need : 0));
+        expect(levelForXp(mapV1XpToCurrentCurve(oldXp).xp)).toBe(level);
+      }
+    }
+  });
+});
+
 describe('migrations', () => {
-  it('upgrades the v0 prototype format to the current schema', () => {
+  it('migrates a realistic v1 save without discarding progress', () => {
+    const res = migrateSave(v1Save(), NOW);
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    const p = res.data.profile;
+    expect(res.data.schemaVersion).toBe(SCHEMA_VERSION);
+    expect(levelForXp(p.xp)).toBe(10);
+    // Stats, records and achievements kept as-is
+    expect(p.stats.totalWordsFound).toBe(420);
+    expect(p.stats.bestScores.classic).toBe(4200);
+    expect(p.achievements['ach.word_hunter']).toEqual({ unlockedAt: '2026-11-02T10:01:00.000Z' });
+    expect(p.processedRounds).toEqual(['round-1', 'round-2']);
+    // Compatible cosmetics kept and still equipped
+    expect(p.unlockedItems).toEqual(
+      expect.arrayContaining(['avatar.spark', 'theme.midnight', 'avatar.comet', 'theme.aurora']),
+    );
+    expect(p.equipped).toEqual({ avatar: 'avatar.comet', theme: 'theme.aurora' });
+    // Retired categories removed and refunded: Mo 300 + Candy 300 + Sunset 150 + Confetti 350
+    for (const id of ['char.pip', 'char.mo', 'tile.candy', 'trail.sunset', 'fx.confetti', 'tile.paper'])
+      expect(p.unlockedItems).not.toContain(id);
+    // Retroactive: Regular (10 games, +40) and the level-5 avatar
+    expect(p.achievements['ach.regular']).toBeDefined();
+    expect(p.unlockedItems).toContain('avatar.owl');
+    expect(p.coins).toBe(300 + 1100 + 40);
+    // New fields
+    expect(p.upgrades).toEqual({ xpBoost: 0, coinBoost: 0 });
+    expect(p.rewardCarry).toEqual({ xp: 0, coins: 0 });
+    // Settings kept, volumes added
+    expect(res.data.settings).toEqual({
+      haptics: true,
+      sound: false,
+      music: true,
+      musicVolume: 1,
+      sfxVolume: 1,
+      reducedMotion: 'on',
+    });
+    // Documented, not silent
+    expect(p.migrationLog).toHaveLength(1);
+    expect(p.migrationLog[0]!.notes.join('\n')).toMatch(/level 10 kept/);
+    expect(p.migrationLog[0]!.notes.join('\n')).toMatch(/total refund 1100 coins/);
+    expect(res.issues).toEqual(expect.arrayContaining(['migrated v1 -> v2', 'retroactive unlock avatar.owl']));
+  });
+
+  it('is applied once: loading the migrated save again changes nothing', () => {
+    const first = migrateSave(v1Save(), NOW);
+    if (!first.ok) throw new Error(first.error);
+    const second = migrateSave(JSON.parse(JSON.stringify(first.data)), NOW);
+    expect(second.ok && second.data).toEqual(first.data);
+    expect(second.ok && second.issues).toEqual([]);
+  });
+
+  it('does not pay level-up coins for levels carried over', () => {
+    const res = migrateSave(v1Save({ xp: v1TotalXpForLevel(40), coins: 0, unlockedItems: [], achievements: {} }), NOW);
+    if (!res.ok) throw new Error(res.error);
+    expect(levelForXp(res.data.profile.xp)).toBe(40);
+    // Only retroactive achievement coins from stored stats:
+    // First Word 10 + Word Hunter 50 + Long Shot 40 ('planets') + Regular 40
+    expect(res.data.profile.coins).toBe(10 + 50 + 40 + 40);
+    expect(res.data.profile.unlockedItems).toEqual(
+      expect.arrayContaining(['avatar.owl', 'avatar.rocket', 'avatar.dragon', 'theme.ember']),
+    );
+  });
+
+  it('resets an equipped retired or unowned item to the default', () => {
+    const res = migrateSave(
+      v1Save({ equipped: { avatar: 'avatar.crown', theme: 'tile.candy' }, unlockedItems: ['avatar.spark'] }),
+      NOW,
+    );
+    if (!res.ok) throw new Error(res.error);
+    expect(res.data.profile.equipped).toEqual({ avatar: 'avatar.spark', theme: 'theme.midnight' });
+  });
+
+  it('upgrades the v0 prototype format through v1 to the current schema', () => {
     const res = migrateSave({ coins: 120, xp: 340, bestScore: 2500, wordsFound: 77, gamesPlayed: 9 }, NOW);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
     expect(res.data.schemaVersion).toBe(SCHEMA_VERSION);
-    expect(res.data.profile).toMatchObject({ coins: 120, xp: 340 });
+    expect(levelForXp(res.data.profile.xp)).toBe(2);
     expect(res.data.profile.stats.bestScores.classic).toBe(2500);
     expect(res.data.profile.stats.totalWordsFound).toBe(77);
-    expect(res.issues).toContain('migrated v0 -> v1');
+    expect(res.issues).toEqual(expect.arrayContaining(['migrated v0 -> v1', 'migrated v1 -> v2']));
+    // 120 coins + retroactive First Word (10) + Word Hunter? no (77 < 100)
+    expect(res.data.profile.coins).toBe(130);
   });
 
   it('leaves a current save unchanged', () => {
@@ -39,8 +200,10 @@ describe('migrations', () => {
 });
 
 describe('sanitize (corrupted data recovery)', () => {
+  const asJson = (s: SaveData) => s as unknown as Record<string, any>;
+
   it('repairs invalid numbers and keeps valid progress', () => {
-    const save = createDefaultSave(NOW) as unknown as Record<string, any>;
+    const save = asJson(createDefaultSave(NOW));
     save.profile.coins = -5;
     save.profile.xp = 'lots';
     save.profile.stats.totalWordsFound = 900;
@@ -52,8 +215,21 @@ describe('sanitize (corrupted data recovery)', () => {
     expect(issues).toEqual(expect.arrayContaining(['repaired profile.coins', 'repaired profile.xp']));
   });
 
+  it('clamps upgrade tiers, reward carry and volumes', () => {
+    const save = asJson(createDefaultSave(NOW));
+    save.profile.upgrades = { xpBoost: 42, coinBoost: -1 };
+    save.profile.rewardCarry = { xp: 250, coins: 'x' };
+    save.settings.musicVolume = 3;
+    save.settings.sfxVolume = 'loud';
+    const out = sanitize(save, NOW);
+    expect(out.profile.upgrades).toEqual({ xpBoost: 10, coinBoost: 0 });
+    expect(out.profile.rewardCarry).toEqual({ xp: 99, coins: 0 });
+    expect(out.settings.musicVolume).toBe(1);
+    expect(out.settings.sfxVolume).toBe(1);
+  });
+
   it('restores missing starter items and un-equips items the player does not own', () => {
-    const save = createDefaultSave(NOW) as unknown as Record<string, any>;
+    const save = asJson(createDefaultSave(NOW));
     save.profile.unlockedItems = ['theme.aurora'];
     save.profile.equipped.avatar = 'avatar.crown';
     save.profile.equipped.theme = 'theme.aurora';
@@ -63,8 +239,14 @@ describe('sanitize (corrupted data recovery)', () => {
     expect(out.profile.equipped.theme).toBe('theme.aurora');
   });
 
+  it('refuses to equip an avatar in the theme slot', () => {
+    const save = asJson(createDefaultSave(NOW));
+    save.profile.equipped.theme = 'avatar.spark';
+    expect(sanitize(save, NOW).profile.equipped.theme).toBe('theme.midnight');
+  });
+
   it('keeps achievement and item ids it does not know (added by future versions)', () => {
-    const save = createDefaultSave(NOW) as unknown as Record<string, any>;
+    const save = asJson(createDefaultSave(NOW));
     save.profile.achievements['ach.future'] = { unlockedAt: 'x' };
     save.profile.unlockedItems.push('avatar.future');
     const out = sanitize(save, NOW);
@@ -72,17 +254,16 @@ describe('sanitize (corrupted data recovery)', () => {
     expect(out.profile.unlockedItems).toContain('avatar.future');
   });
 
-  it('adding new shop items does not reset existing data', () => {
-    const save = createDefaultSave(NOW);
-    save.profile.coins = 999;
-    save.profile.unlockedItems = SHOP_ITEMS.filter((i) => i.isDefault).map((i) => i.id);
-    const out = sanitize(JSON.parse(JSON.stringify(save)), NOW);
-    expect(out.profile.coins).toBe(999);
-  });
-
   it('rebuilds a missing profile and invalid settings', () => {
     const out = sanitize({ settings: { haptics: 'yes', reducedMotion: 'sometimes' } }, NOW);
     expect(out.profile.unlockedItems.length).toBeGreaterThan(0);
-    expect(out.settings).toEqual({ haptics: true, sound: true, music: true, reducedMotion: 'system' });
+    expect(out.settings).toEqual({
+      haptics: true,
+      sound: true,
+      music: true,
+      musicVolume: 1,
+      sfxVolume: 1,
+      reducedMotion: 'system',
+    });
   });
 });

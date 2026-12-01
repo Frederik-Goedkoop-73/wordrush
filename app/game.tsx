@@ -9,6 +9,7 @@ import { GameBoard, type GameBoardHandle } from '../src/components/game/GameBoar
 import { GameTimer } from '../src/components/game/GameTimer';
 import { ScoreDisplay } from '../src/components/game/ScoreDisplay';
 import { WordFeedback } from '../src/components/game/WordFeedback';
+import { Avatar } from '../src/components/ui/Avatar';
 import { Button } from '../src/components/ui/Button';
 import { NavIcon } from '../src/components/ui/NavIcon';
 import { Screen } from '../src/components/ui/Screen';
@@ -26,7 +27,7 @@ export default function GameScreen() {
   const board = useGameStore((s) => s.session?.board);
   const mode = useGameStore((s) => s.session?.mode);
   const boardRef = useRef<GameBoardHandle>(null);
-  const { theme, tile, trail, celebration } = useCosmetics();
+  const { theme, tile, trail, celebration, avatarId } = useCosmetics();
   const reducedMotion = useReducedMotion();
   const session = useGameSession(boardRef);
 
@@ -83,6 +84,7 @@ export default function GameScreen() {
       {debugFlags.showPathInspector && <PathInspector />}
 
       <View style={styles.footer}>
+        <Avatar avatarId={avatarId} size={32} />
         {mode === 'zen' ? (
           <Button label="Finish round" variant="secondary" onPress={session.endRound} />
         ) : (
@@ -147,7 +149,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: spacing.sm },
   play: { flex: 1, justifyContent: 'center', gap: spacing.xs },
   center: { alignItems: 'center' },
-  footer: { justifyContent: 'center', alignItems: 'center', minHeight: 56 },
+  footer: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: spacing.sm, minHeight: 56 },
   overlay: {
     position: 'absolute',
     top: 0,

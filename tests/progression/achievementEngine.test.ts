@@ -7,9 +7,37 @@ const ids = (defs: { id: string }[]) => defs.map((d) => d.id).sort();
 const iso = NOW.toISOString();
 
 describe('achievement engine', () => {
-  it('defines all 12 initial achievements with unique stable ids', () => {
-    expect(ACHIEVEMENTS).toHaveLength(12);
-    expect(new Set(ACHIEVEMENTS.map((a) => a.id)).size).toBe(12);
+  it('keeps every v0.1 achievement id and has unique ids', () => {
+    const v1 = [
+      'ach.first_word',
+      'ach.word_hunter',
+      'ach.word_master',
+      'ach.long_shot',
+      'ach.word_giant',
+      'ach.speed_demon',
+      'ach.combo_king',
+      'ach.high_roller',
+      'ach.marathon',
+      'ach.collector',
+      'ach.perfect_start',
+      'ach.personal_best',
+    ];
+    const ids = ACHIEVEMENTS.map((a) => a.id);
+    expect(ids).toEqual(expect.arrayContaining(v1));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('covers total words, word length, speed, high scores, games completed and collection', () => {
+    const types = new Set(ACHIEVEMENTS.map((a) => a.condition.type));
+    for (const t of [
+      'lifetime_words',
+      'word_length',
+      'words_within_window',
+      'score_in_mode',
+      'games_played',
+      'items_unlocked',
+    ])
+      expect(types).toContain(t);
   });
 
   it('sliding window counts words within a time window', () => {
@@ -30,6 +58,7 @@ describe('achievement engine', () => {
     expect(ids(rewards.newAchievements)).toEqual(
       [
         'ach.combo_king',
+        'ach.eight_wonder',
         'ach.first_word',
         'ach.high_roller',
         'ach.long_shot',

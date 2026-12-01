@@ -1,66 +1,82 @@
+/**
+ * Shop: three categories only (Upgrades, Avatars, Themes). One tap buys,
+ * and a bought cosmetic is equipped straight away; no confirmation screens.
+ */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { renderAvatar, renderCharacter } from '../src/art/avatars';
+import { Avatar } from '../src/components/ui/Avatar';
 import { Button } from '../src/components/ui/Button';
 import { CoinBalance, CoinIcon } from '../src/components/ui/CoinBalance';
 import { Header } from '../src/components/ui/Header';
 import { Screen } from '../src/components/ui/Screen';
-import { SHOP_ITEMS } from '../src/config/shopConfig';
-import { canPurchase, isEquipped, isOwned } from '../src/progression/shopEngine';
+import { ACHIEVEMENTS } from '../src/config/achievementConfig';
+import { cosmeticsOfKind } from '../src/config/cosmeticConfig';
+import { MAX_UPGRADE_TIER, PERCENT_PER_TIER, UPGRADES, UPGRADE_ORDER } from '../src/config/upgradeConfig';
+import { canPurchase, isEquipped, isOwned, requirementLabel } from '../src/progression/shopEngine';
+import { canBuyUpgrade, multiplierPercent, nextTierPrice, upgradeTier } from '../src/progression/upgradeEngine';
+import { levelForXp } from '../src/progression/xpEngine';
 import { services } from '../src/services';
 import { usePlayerStore } from '../src/store/playerStore';
-import { BOARD_THEMES, CELEBRATIONS, TILE_STYLES, TRAIL_STYLES } from '../src/theme/cosmetics';
 import { colors } from '../src/theme/colors';
+import { resolveTheme } from '../src/theme/cosmetics';
+import { RARITY_COLOR, RARITY_LABEL } from '../src/theme/rarity';
 import { radius, spacing } from '../src/theme/spacing';
 import { typography } from '../src/theme/typography';
-import type { PurchaseError, ShopItem, ShopItemKind } from '../src/types/shop';
+import type { PlayerProfile } from '../src/types/player';
+import type { CosmeticDefinition, PurchaseError, UpgradeKind } from '../src/types/progression';
+import { formatNumber } from '../src/utils/formatting';
 
-const TABS: { kind: ShopItemKind; label: string }[] = [
-  { kind: 'avatar', label: 'Avatars' },
-  { kind: 'character', label: 'Mascots' },
-  { kind: 'theme', label: 'Themes' },
-  { kind: 'tile', label: 'Tiles' },
-  { kind: 'trail', label: 'Trails' },
-  { kind: 'celebration', label: 'Effects' },
+type Tab = 'upgrades' | 'avatar' | 'theme';
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: 'upgrades', label: 'Upgrades' },
+  { id: 'avatar', label: 'Avatars' },
+  { id: 'theme', label: 'Themes' },
 ];
 
 const ERRORS: Record<PurchaseError, string> = {
   insufficient_coins: 'Not enough coins yet: play a round or two!',
   level_too_low: 'Reach a higher level to unlock this.',
   already_owned: 'You already own this.',
+  not_purchasable: 'This one is earned, not bought.',
   not_found: 'Item not available.',
+  max_tier: 'Already at the maximum tier.',
+  stale_tier: 'Already upgraded.',
 };
 
+const achievementTitle = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)?.title ?? id;
+
+function feedback(ok: boolean) {
+  const sv = services();
+  sv.haptics.trigger(ok ? 'valid' : 'invalid');
+  if (ok) sv.audio.play('valid');
+}
+
 export default function Shop() {
-  const [tab, setTab] = useState<ShopItemKind>('avatar');
+  const [tab, setTab] = useState<Tab>('upgrades');
   const [message, setMessage] = useState<string | null>(null);
   const profile = usePlayerStore((s) => s.save.profile);
-  const items = SHOP_ITEMS.filter((i) => i.kind === tab);
 
   return (
     <Screen scroll style={styles.screen}>
       <Header title="Shop" right={<CoinBalance />} />
-      <Text style={[typography.body, { color: colors.textMuted }]}>
-        Everything here is cosmetic. Earn coins by playing.
-      </Text>
-      <View style={styles.tabs}>
+      <View style={styles.tabs} accessibilityRole="tablist">
         {TABS.map((t) => (
           <Pressable
-            key={t.kind}
+            key={t.id}
             accessibilityRole="tab"
-            accessibilityState={{ selected: t.kind === tab }}
+            accessibilityState={{ selected: t.id === tab }}
             onPress={() => {
-              setTab(t.kind);
+              setTab(t.id);
               setMessage(null);
             }}
-            style={[styles.tab, t.kind === tab && styles.tabActive]}
+            style={[styles.tab, t.id === tab && styles.tabActive]}
+            testID={`shop-tab-${t.id}`}
           >
             <Text
               style={[
                 typography.label,
-                { color: t.kind === tab ? colors.backgroundDeep : colors.text, textTransform: 'none' },
+                { color: t.id === tab ? colors.backgroundDeep : colors.text, textTransform: 'none' },
               ]}
             >
               {t.label}
@@ -73,188 +89,208 @@ export default function Shop() {
           {message}
         </Text>
       )}
-      <View style={styles.grid}>
-        {items.map((item) => (
-          <ShopCard
-            key={item.id}
-            item={item}
-            owned={isOwned(profile, item.id)}
-            equipped={isEquipped(profile, item.id)}
-            blocked={canPurchase(profile, item.id)}
-            onMessage={setMessage}
-          />
-        ))}
-      </View>
+      {tab === 'upgrades' ? (
+        <View style={styles.list}>
+          <Text style={[typography.body, { color: colors.textMuted }]}>
+            Permanent boosts to the XP and coins you earn from rounds. Your score is never affected.
+          </Text>
+          {UPGRADE_ORDER.map((kind) => (
+            <UpgradeCard key={kind} kind={kind} profile={profile} onMessage={setMessage} />
+          ))}
+        </View>
+      ) : (
+        <View style={styles.grid}>
+          {cosmeticsOfKind(tab).map((item) => (
+            <CosmeticCard key={item.id} item={item} profile={profile} onMessage={setMessage} />
+          ))}
+        </View>
+      )}
     </Screen>
   );
 }
 
-function ShopCard({
-  item,
-  owned,
-  equipped,
-  blocked,
+function UpgradeCard({
+  kind,
+  profile,
   onMessage,
 }: {
-  item: ShopItem;
-  owned: boolean;
-  equipped: boolean;
-  blocked: PurchaseError | null;
+  kind: UpgradeKind;
+  profile: PlayerProfile;
   onMessage: (m: string | null) => void;
 }) {
-  const shake = useSharedValue(0);
-  const style = useAnimatedStyle(() => ({ transform: [{ translateX: shake.value }] }));
+  const def = UPGRADES[kind];
+  const tier = upgradeTier(profile, kind);
+  const price = nextTierPrice(tier);
+  const blocked = canBuyUpgrade(profile, kind, tier);
+  const now = multiplierPercent(tier) / 100;
+  const next = multiplierPercent(tier + 1) / 100;
+  const buy = () => {
+    const res = usePlayerStore.getState().purchaseUpgrade(kind, tier);
+    feedback(res.ok);
+    onMessage(res.ok ? `${def.name} is now ×${next.toFixed(1)}` : ERRORS[res.error]);
+  };
+  return (
+    <View style={styles.card} testID={`upgrade-${kind}`}>
+      <View style={styles.between}>
+        <Text style={[typography.heading, { color: colors.text }]}>{def.name}</Text>
+        <Text style={[typography.number, { color: colors.accent }]}>×{now.toFixed(1)}</Text>
+      </View>
+      <Text style={[typography.body, { color: colors.textMuted, fontSize: 14 }]}>{def.description}</Text>
+      <View
+        style={styles.pips}
+        accessible
+        accessibilityLabel={`Tier ${tier} of ${MAX_UPGRADE_TIER}`}
+        accessibilityRole="progressbar"
+      >
+        {Array.from({ length: MAX_UPGRADE_TIER }, (_, i) => (
+          <View key={i} style={[styles.pip, i < tier && styles.pipOn]} />
+        ))}
+      </View>
+      <Text style={[typography.label, { color: colors.textSubtle, textTransform: 'none' }]}>
+        Tier {tier}/{MAX_UPGRADE_TIER}
+        {price !== null ? ` · next: ×${next.toFixed(1)} (+${PERCENT_PER_TIER}%)` : ' · maximum reached'}
+      </Text>
+      {price === null ? (
+        <Button label="Maxed" variant="ghost" disabled onPress={() => undefined} />
+      ) : (
+        <Button
+          label={formatNumber(price)}
+          icon={<CoinIcon size={18} />}
+          variant={blocked ? 'ghost' : 'primary'}
+          onPress={buy}
+          accessibilityHint={`Upgrade ${def.name} to ×${next.toFixed(1)} for ${price} coins`}
+          testID={`buy-${kind}`}
+        />
+      )}
+    </View>
+  );
+}
+
+function CosmeticCard({
+  item,
+  profile,
+  onMessage,
+}: {
+  item: CosmeticDefinition;
+  profile: PlayerProfile;
+  onMessage: (m: string | null) => void;
+}) {
+  const owned = isOwned(profile, item.id);
+  const equipped = isEquipped(profile, item.id);
+  const blocked = canPurchase(profile, item.id);
+  const u = item.unlock;
+
   const buy = () => {
     const res = usePlayerStore.getState().purchase(item.id);
+    feedback(res.ok);
     if (res.ok) {
-      services().haptics.trigger('valid');
-      services().audio.play('valid');
       usePlayerStore.getState().equip(item.id);
       onMessage(`Unlocked ${item.name}!`);
     } else {
-      services().haptics.trigger('invalid');
-      shake.set(
-        withSequence(
-          withTiming(-6, { duration: 50 }),
-          withTiming(6, { duration: 50 }),
-          withTiming(-4, { duration: 50 }),
-          withTiming(0, { duration: 50 }),
-        ),
-      );
       onMessage(ERRORS[res.error]);
     }
   };
+
+  let action;
+  if (owned) {
+    action = (
+      <Button
+        label={equipped ? 'Equipped' : 'Equip'}
+        variant={equipped ? 'ghost' : 'secondary'}
+        disabled={equipped}
+        onPress={() => usePlayerStore.getState().equip(item.id)}
+        testID={`equip-${item.id}`}
+      />
+    );
+  } else if (u.type === 'purchase' && blocked !== 'level_too_low') {
+    action = (
+      <Button
+        label={formatNumber(u.price)}
+        icon={<CoinIcon size={18} />}
+        variant={blocked ? 'ghost' : 'primary'}
+        onPress={buy}
+        accessibilityHint={`Buy ${item.name} for ${u.price} coins`}
+        testID={`buy-${item.id}`}
+      />
+    );
+  } else {
+    action = (
+      <Text style={[typography.label, styles.requirement]} testID={`locked-${item.id}`}>
+        🔒 {requirementLabel(item, achievementTitle)}
+        {u.type === 'level' || (u.type === 'purchase' && u.minLevel) ? ` (you: ${levelForXp(profile.xp)})` : ''}
+      </Text>
+    );
+  }
+
   return (
-    <Animated.View style={[styles.card, equipped && styles.cardEquipped, style]}>
+    <View style={[styles.card, styles.gridCard, equipped && styles.cardEquipped]}>
       <View style={styles.preview}>
-        <Preview item={item} />
+        {item.kind === 'avatar' ? (
+          <Avatar avatarId={item.id} size={64} dimmed={!owned} />
+        ) : (
+          <ThemeSwatch id={item.id} />
+        )}
       </View>
       <Text style={[typography.heading, { color: colors.text }]} numberOfLines={1}>
         {item.name}
       </Text>
+      <Text style={[typography.label, { color: RARITY_COLOR[item.rarity] }]}>{RARITY_LABEL[item.rarity]}</Text>
       <Text style={[typography.body, { color: colors.textMuted, fontSize: 13 }]} numberOfLines={2}>
         {item.description}
       </Text>
-      {owned ? (
-        <Button
-          label={equipped ? 'Equipped' : 'Equip'}
-          variant={equipped ? 'ghost' : 'secondary'}
-          disabled={equipped}
-          onPress={() => usePlayerStore.getState().equip(item.id)}
-        />
-      ) : (
-        <Button
-          label={blocked === 'level_too_low' ? `Level ${item.requiresLevel}` : `${item.price}`}
-          icon={blocked === 'level_too_low' ? undefined : <CoinIcon size={18} />}
-          variant={blocked ? 'ghost' : 'primary'}
-          onPress={buy}
-          accessibilityHint={`Buy ${item.name} for ${item.price} coins`}
-        />
-      )}
-    </Animated.View>
+      {action}
+    </View>
   );
 }
 
-/** Small live preview for each item kind. */
-function Preview({ item }: { item: ShopItem }) {
-  switch (item.kind) {
-    case 'avatar':
-      return renderAvatar(item.artId, 64);
-    case 'character':
-      return renderCharacter(item.artId, 72);
-    case 'theme': {
-      const t = BOARD_THEMES[item.artId];
-      return (
-        <View style={[styles.swatch, { backgroundColor: t?.background, borderColor: t?.boardBorder }]}>
-          <View style={[styles.swatchInner, { backgroundColor: t?.board }]} />
-        </View>
-      );
-    }
-    case 'tile': {
-      const t = TILE_STYLES[item.artId];
-      return (
-        <View style={styles.tilesRow}>
-          {['W', 'O'].map((l, i) => (
-            <View
-              key={l}
-              style={[
-                styles.miniTile,
-                {
-                  backgroundColor: i === 0 ? t?.face : t?.selectedFace,
-                  borderRadius: 40 * (t?.radiusRatio ?? 0.2),
-                  borderBottomColor: t?.faceShadow,
-                },
-              ]}
+/** Mini board preview: background, board plate, a resting and a selected tile, and the line colour. */
+function ThemeSwatch({ id }: { id: string }) {
+  const t = resolveTheme(id);
+  return (
+    <View style={[styles.swatch, { backgroundColor: t.theme.background, borderColor: t.theme.boardBorder }]}>
+      <View style={[styles.swatchBoard, { backgroundColor: t.theme.board }]}>
+        {(['W', 'O'] as const).map((l, i) => (
+          <View
+            key={l}
+            style={[
+              styles.miniTile,
+              {
+                backgroundColor: i === 0 ? t.tile.face : t.tile.selectedFace,
+                borderRadius: 26 * t.tile.radiusRatio,
+                borderBottomColor: t.tile.faceShadow,
+              },
+            ]}
+          >
+            <Text
+              allowFontScaling={false}
+              style={[typography.tile, { fontSize: 14, color: i === 0 ? t.tile.letter : t.tile.selectedLetter }]}
             >
-              <Text style={[typography.tile, { fontSize: 20, color: i === 0 ? t?.letter : t?.selectedLetter }]}>
-                {l}
-              </Text>
-            </View>
-          ))}
-        </View>
-      );
-    }
-    case 'trail': {
-      const t = TRAIL_STYLES[item.artId];
-      return (
-        <Svg width={90} height={60} viewBox="0 0 90 60">
-          <Path
-            d="M10 45 L40 15 L80 40"
-            stroke={t?.glow}
-            strokeWidth={18 * (t?.widthRatio ?? 0.2) * 2.2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <Path
-            d="M10 45 L40 15 L80 40"
-            stroke={t?.color}
-            strokeWidth={18 * (t?.widthRatio ?? 0.2) * 2}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </Svg>
-      );
-    }
-    case 'celebration': {
-      const c = CELEBRATIONS[item.artId];
-      return (
-        <Svg width={80} height={60} viewBox="0 0 80 60">
-          {Array.from({ length: c?.particleCount ?? 6 }, (_, i) => {
-            const a = (i / (c?.particleCount ?? 6)) * Math.PI * 2;
-            return (
-              <Circle
-                key={i}
-                cx={40 + Math.cos(a) * 24}
-                cy={30 + Math.sin(a) * 18}
-                r={4}
-                fill={c?.colors[i % (c?.colors.length ?? 1)]}
-              />
-            );
-          })}
-        </Svg>
-      );
-    }
-  }
+              {l}
+            </Text>
+          </View>
+        ))}
+      </View>
+      <View style={[styles.swatchLine, { backgroundColor: t.trail.color }]} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   screen: { gap: spacing.md },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  tabs: { flexDirection: 'row', gap: spacing.xs },
   tab: {
-    paddingHorizontal: spacing.md,
+    flex: 1,
+    alignItems: 'center',
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    minHeight: 40,
+    minHeight: 44,
     justifyContent: 'center',
   },
   tabActive: { backgroundColor: colors.accent },
+  list: { gap: spacing.md },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   card: {
-    flexBasis: '46%',
-    flexGrow: 1,
     backgroundColor: colors.surface,
     borderRadius: radius.lg,
     padding: spacing.md,
@@ -262,10 +298,24 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: colors.border,
   },
+  gridCard: { flexBasis: '46%', flexGrow: 1 },
   cardEquipped: { borderColor: colors.accent },
+  between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  pips: { flexDirection: 'row', gap: 4 },
+  pip: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.backgroundDeep },
+  pipOn: { backgroundColor: colors.accent },
   preview: { height: 84, alignItems: 'center', justifyContent: 'center' },
-  swatch: { width: 72, height: 72, borderRadius: 16, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
-  swatchInner: { width: 40, height: 40, borderRadius: 8 },
-  tilesRow: { flexDirection: 'row', gap: 6 },
-  miniTile: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3 },
+  requirement: { color: colors.textMuted, textTransform: 'none', minHeight: 44, textAlignVertical: 'center' },
+  swatch: {
+    width: 84,
+    height: 72,
+    borderRadius: 14,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  swatchBoard: { flexDirection: 'row', gap: 4, padding: 5, borderRadius: 8 },
+  swatchLine: { position: 'absolute', bottom: 8, width: 44, height: 4, borderRadius: 2 },
+  miniTile: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },
 });

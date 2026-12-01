@@ -6,6 +6,7 @@
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { services } from '../services';
+import { resolveTheme } from '../theme/cosmetics';
 import type { Settings } from '../types/player';
 import { usePlayerStore } from './playerStore';
 
@@ -17,17 +18,27 @@ export function updateSettings(patch: Partial<Settings>): void {
   usePlayerStore.getState().updateSettings(patch);
 }
 
-/** Push current settings into the services (call once at app start). */
+/**
+ * Push current settings and the equipped theme's music into the services
+ * (call once at app start). Theme changes crossfade the music.
+ */
 export function bindSettingsToServices(): () => void {
   const apply = (s: Settings) => {
     const sv = services();
     sv.haptics.enabled = s.haptics;
     sv.audio.setEffectsEnabled(s.sound);
+    sv.audio.setEffectsVolume(s.sfxVolume);
     sv.audio.setMusicEnabled(s.music);
+    sv.audio.setMusicVolume(s.musicVolume);
   };
-  apply(usePlayerStore.getState().save.settings);
+  const applyTheme = (themeId: string) => services().audio.setMusicTrack(resolveTheme(themeId).definition.music);
+  const initial = usePlayerStore.getState().save;
+  apply(initial.settings);
+  applyTheme(initial.profile.equipped.theme);
   return usePlayerStore.subscribe((state, prev) => {
     if (state.save.settings !== prev.save.settings) apply(state.save.settings);
+    if (state.save.profile.equipped.theme !== prev.save.profile.equipped.theme)
+      applyTheme(state.save.profile.equipped.theme);
   });
 }
 

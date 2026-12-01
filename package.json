@@ -1,6 +1,6 @@
 {
   "name": "wordrush",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -15,7 +15,10 @@
     "boards:analyse": "tsx scripts/analyseBoards.ts",
     "lint": "eslint .",
     "format": "prettier --write \"app/**/*.{ts,tsx}\" \"src/**/*.{ts,tsx}\" \"tests/**/*.{ts,tsx}\" \"scripts/**/*.ts\"",
-    "verify": "npm run typecheck && npm run lint && npm test && npm run dict:validate"
+    "verify": "npm run typecheck && npm run lint && npm test && npm run dict:validate && npm run assets:check",
+    "assets:build": "node scripts/buildAssetRegistry.mjs",
+    "assets:check": "node scripts/buildAssetRegistry.mjs --check",
+    "economy:simulate": "tsx scripts/simulateEconomy.ts"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",

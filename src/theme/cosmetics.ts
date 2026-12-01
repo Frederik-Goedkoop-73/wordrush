@@ -1,8 +1,10 @@
 /**
- * Visual definitions for cosmetic items. Shop items (src/config/shopConfig.ts)
- * reference these by stable id. Adding a theme = add an entry here + a shop item.
+ * Concrete style objects consumed by the game board components. They are
+ * derived from the equipped theme (src/config/themeConfig.ts); the board,
+ * tiles, connection line and word celebration keep their v0.1 interfaces.
  */
-import { palette } from './colors';
+import { DEFAULT_THEME_ID, THEMES } from '../config/themeConfig';
+import type { ThemeDefinition } from '../types/progression';
 
 export interface BoardThemeStyle {
   id: string;
@@ -39,97 +41,52 @@ export interface CelebrationStyle {
   particleCount: number;
 }
 
-export const BOARD_THEMES: Record<string, BoardThemeStyle> = {
-  'theme.midnight': {
-    id: 'theme.midnight',
-    name: 'Midnight',
-    background: palette.navy900,
-    backgroundDeep: palette.navy950,
-    board: palette.navy800,
-    boardBorder: palette.navy600,
-  },
-  'theme.aurora': {
-    id: 'theme.aurora',
-    name: 'Aurora',
-    background: '#0B1A2E',
-    backgroundDeep: '#06101D',
-    board: '#10283F',
-    boardBorder: '#1E4A63',
-  },
-  'theme.plum': {
-    id: 'theme.plum',
-    name: 'Plum Dusk',
-    background: '#1A1030',
-    backgroundDeep: '#100A20',
-    board: '#251845',
-    boardBorder: '#3D2A6B',
-  },
-};
+export interface ResolvedTheme {
+  definition: ThemeDefinition;
+  theme: BoardThemeStyle;
+  tile: TileStyle;
+  trail: TrailStyle;
+  celebration: CelebrationStyle;
+  text: { primary: string; muted: string };
+}
 
-export const TILE_STYLES: Record<string, TileStyle> = {
-  'tile.paper': {
-    id: 'tile.paper',
-    name: 'Paper',
-    face: palette.paper,
-    faceShadow: palette.paperShadow,
-    letter: palette.ink,
-    selectedFace: palette.mint,
-    selectedLetter: palette.ink,
-    radiusRatio: 0.22,
-  },
-  'tile.slate': {
-    id: 'tile.slate',
-    name: 'Slate',
-    face: '#2C3A6E',
-    faceShadow: '#1A244A',
-    letter: '#F5F1E6',
-    selectedFace: palette.mint,
-    selectedLetter: palette.ink,
-    radiusRatio: 0.26,
-  },
-  'tile.candy': {
-    id: 'tile.candy',
-    name: 'Candy',
-    face: '#FFE3EC',
-    faceShadow: '#E8A9BD',
-    letter: '#5A1A3A',
-    selectedFace: '#FFD34D',
-    selectedLetter: '#3A1A00',
-    radiusRatio: 0.34,
-  },
-};
+const CELEBRATION_PARTICLES = 8;
+const cache = new Map<string, ResolvedTheme>();
 
-export const TRAIL_STYLES: Record<string, TrailStyle> = {
-  'trail.mint': { id: 'trail.mint', name: 'Mint', color: palette.mint, glow: palette.mintGlow, widthRatio: 0.2 },
-  'trail.sunset': {
-    id: 'trail.sunset',
-    name: 'Sunset',
-    color: '#FF9F5A',
-    glow: 'rgba(255,159,90,0.35)',
-    widthRatio: 0.2,
-  },
-  'trail.comet': {
-    id: 'trail.comet',
-    name: 'Comet',
-    color: '#9EC9FF',
-    glow: 'rgba(158,201,255,0.4)',
-    widthRatio: 0.26,
-  },
-};
+export function findTheme(id: string): ThemeDefinition | undefined {
+  return THEMES.find((t) => t.id === id);
+}
 
-export const CELEBRATIONS: Record<string, CelebrationStyle> = {
-  'fx.sparkle': { id: 'fx.sparkle', name: 'Sparkle', colors: [palette.mint, palette.white], particleCount: 8 },
-  'fx.confetti': {
-    id: 'fx.confetti',
-    name: 'Confetti',
-    colors: [palette.gold, palette.coral, palette.violet, palette.mint],
-    particleCount: 14,
-  },
-};
-
-export const DEFAULT_COSMETICS = {
-  theme: 'theme.midnight',
-  tile: 'tile.paper',
-  trail: 'trail.mint',
-  celebration: 'fx.sparkle',
-} as const;
+/** Resolve a theme id to style objects (unknown ids fall back to the default theme). */
+export function resolveTheme(themeId: string): ResolvedTheme {
+  const hit = cache.get(themeId);
+  if (hit) return hit;
+  const d = findTheme(themeId) ?? (findTheme(DEFAULT_THEME_ID) as ThemeDefinition);
+  const c = d.colors;
+  const resolved: ResolvedTheme = {
+    definition: d,
+    theme: {
+      id: d.id,
+      name: d.name,
+      background: c.background,
+      backgroundDeep: c.backgroundDeep,
+      board: c.board,
+      boardBorder: c.boardBorder,
+    },
+    tile: {
+      id: d.id,
+      name: d.name,
+      face: c.tileFace,
+      faceShadow: c.tileShadow,
+      letter: c.tileLetter,
+      selectedFace: c.selectedFace,
+      selectedLetter: c.selectedLetter,
+      radiusRatio: d.tileRadiusRatio,
+    },
+    trail: { id: d.id, name: d.name, color: c.line, glow: c.lineGlow, widthRatio: d.lineWidthRatio },
+    celebration: { id: d.id, name: d.name, colors: [...c.celebration], particleCount: CELEBRATION_PARTICLES },
+    text: { primary: c.text, muted: c.textMuted },
+  };
+  cache.set(themeId, resolved);
+  return resolved;
+}

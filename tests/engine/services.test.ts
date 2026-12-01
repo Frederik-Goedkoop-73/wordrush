@@ -93,23 +93,60 @@ describe('HapticService', () => {
 });
 
 describe('PooledAudioService', () => {
-  function fakeFactory() {
-    const created: { asset: number; plays: number }[] = [];
+  interface FakePlayer extends PlayerLike {
+    asset: number;
+    plays: number;
+    pauses: number;
+    removed: boolean;
+    playing: boolean;
+  }
+  function fakeFactory(failAssets: number[] = []) {
+    const created: FakePlayer[] = [];
     const factory = (asset: number): PlayerLike => {
-      const rec = { asset, plays: 0 };
-      created.push(rec);
-      return {
+      if (failAssets.includes(asset)) throw new Error('unsupported format');
+      const rec: FakePlayer = {
+        asset,
+        plays: 0,
+        pauses: 0,
+        removed: false,
+        playing: false,
         volume: 1,
         loop: false,
-        play: () => {
+        play() {
           rec.plays++;
+          rec.playing = true;
         },
-        pause: () => undefined,
+        pause() {
+          rec.pauses++;
+          rec.playing = false;
+        },
         seekTo: async () => undefined,
-        remove: () => undefined,
+        remove() {
+          rec.removed = true;
+        },
       };
+      created.push(rec);
+      return rec;
     };
     return { created, factory };
+  }
+  /** Manual fade scheduler: tick() advances one fade step. */
+  function manualScheduler() {
+    let fn: (() => void) | null = null;
+    return {
+      every: (_ms: number, f: () => void) => {
+        fn = f;
+        return () => {
+          fn = null;
+        };
+      },
+      tick: (n = 1) => {
+        for (let i = 0; i < n; i++) fn?.();
+      },
+      get running() {
+        return fn !== null;
+      },
+    };
   }
   const assets = {
     effects: {
@@ -126,16 +163,18 @@ describe('PooledAudioService', () => {
       uiTap: 11,
     },
     notes: [100, 101, 102],
-    music: 200,
-    volumes: { effects: 1, tiles: 1, music: 1 },
+    music: { midnight: 200, aurora: 201, broken: 202 },
+    defaultMusic: 'midnight',
+    volumes: { effects: 0.8, tiles: 0.5, music: 0.4 },
   };
+  const musicOf = (created: FakePlayer[], asset: number) => created.filter((c) => c.asset === asset);
 
-  it('preloads every player in init and creates none during play', async () => {
+  it('preloads every effect player in init and creates none during play', async () => {
     const { created, factory } = fakeFactory();
     const a = new PooledAudioService(factory, assets);
     await a.init();
     const count = created.length;
-    expect(count).toBe(11 + 3 * 2 + 1);
+    expect(count).toBe(11 + 3 * 2 + 1); // effects + note voices + one music track
     a.playTile(0);
     a.playTile(1);
     a.playTile(10); // clamps to highest note
@@ -159,16 +198,115 @@ describe('PooledAudioService', () => {
     expect(created.every((c) => c.plays === 0)).toBe(true);
   });
 
-  it('plays music only when enabled and requested', async () => {
+  it('applies the effects volume independently of music', async () => {
     const { created, factory } = fakeFactory();
     const a = new PooledAudioService(factory, assets);
     await a.init();
-    const music = created.find((c) => c.asset === 200)!;
+    a.setEffectsVolume(0.5);
+    a.setMusicVolume(0.25);
+    expect(created.find((c) => c.asset === 2)!.volume).toBeCloseTo(0.4);
+    expect(created.find((c) => c.asset === 100)!.volume).toBeCloseTo(0.25);
+    expect(musicOf(created, 200)[0]!.volume).toBeCloseTo(0.1);
+    a.setEffectsVolume(7); // clamped
+    expect(created.find((c) => c.asset === 2)!.volume).toBeCloseTo(0.8);
+  });
+
+  it('plays looping music only when enabled and requested; pauses when backgrounded', async () => {
+    const { created, factory } = fakeFactory();
+    const a = new PooledAudioService(factory, assets);
+    await a.init();
+    const music = musicOf(created, 200)[0]!;
+    expect(music.loop).toBe(true);
+    expect(music.playing).toBe(false);
     a.setMusicRequested(true);
-    expect(music.plays).toBe(1);
+    expect(music.playing).toBe(true);
+    a.setMusicRequested(false); // app backgrounded / interruption
+    expect(music.playing).toBe(false);
+    a.setMusicRequested(true); // foreground again
+    expect(music.playing).toBe(true);
     a.setMusicEnabled(false);
+    expect(music.playing).toBe(false);
+  });
+
+  it('keeps one track across screens: re-selecting the same theme does not restart it', async () => {
+    const { created, factory } = fakeFactory();
+    const a = new PooledAudioService(factory, assets);
+    await a.init();
     a.setMusicRequested(true);
-    expect(music.plays).toBe(1);
+    a.setMusicTrack('midnight');
+    a.setMusicTrack('midnight');
+    expect(musicOf(created, 200)).toHaveLength(1);
+    expect(musicOf(created, 200)[0]!.plays).toBe(1);
+  });
+
+  it('crossfades to a new theme track while music is playing', async () => {
+    const { created, factory } = fakeFactory();
+    const sched = manualScheduler();
+    const a = new PooledAudioService(factory, assets, { scheduler: sched, crossfadeMs: 1000, fadeStepMs: 100 });
+    await a.init();
+    a.setMusicRequested(true);
+    const oldTrack = musicOf(created, 200)[0]!;
+    a.setMusicTrack('aurora');
+    const newTrack = musicOf(created, 201)[0]!;
+    expect(newTrack.playing).toBe(true);
+    expect(newTrack.volume).toBe(0);
+    sched.tick(5);
+    expect(newTrack.volume).toBeCloseTo(0.2);
+    expect(oldTrack.volume).toBeCloseTo(0.2);
+    expect(oldTrack.removed).toBe(false);
+    sched.tick(5);
+    expect(newTrack.volume).toBeCloseTo(0.4);
+    expect(oldTrack.removed).toBe(true);
+    expect(sched.running).toBe(false);
+    expect(a.currentTrackKey).toBe('aurora');
+  });
+
+  it('switches instantly (no fade) while music is off, and starts the new track on resume', async () => {
+    const { created, factory } = fakeFactory();
+    const sched = manualScheduler();
+    const a = new PooledAudioService(factory, assets, { scheduler: sched });
+    await a.init();
+    a.setMusicTrack('aurora');
+    expect(sched.running).toBe(false);
+    expect(musicOf(created, 200)[0]!.removed).toBe(true);
+    a.setMusicRequested(true);
+    expect(musicOf(created, 201)[0]!.playing).toBe(true);
+  });
+
+  it('settles a crossfade immediately if the app is backgrounded mid-fade', async () => {
+    const { created, factory } = fakeFactory();
+    const sched = manualScheduler();
+    const a = new PooledAudioService(factory, assets, { scheduler: sched });
+    await a.init();
+    a.setMusicRequested(true);
+    a.setMusicTrack('aurora');
+    sched.tick(2);
+    a.setMusicRequested(false);
+    expect(musicOf(created, 200)[0]!.removed).toBe(true);
+    expect(musicOf(created, 201)[0]!.playing).toBe(false);
+    expect(sched.running).toBe(false);
+  });
+
+  it('falls back to the default track for unknown keys and unsupported files', async () => {
+    const { created, factory } = fakeFactory([202]);
+    const a = new PooledAudioService(factory, assets);
+    await a.init();
+    a.setMusicRequested(true);
+    a.setMusicTrack('aurora');
+    a.setMusicTrack('does-not-exist');
+    expect(a.currentTrackKey).toBe('midnight');
+    a.setMusicTrack('broken'); // createAudioPlayer throws
+    expect(a.currentTrackKey).toBe('midnight');
+    expect(musicOf(created, 200).some((p) => p.playing)).toBe(true);
+  });
+
+  it('applies the selected track at init', async () => {
+    const { created, factory } = fakeFactory();
+    const a = new PooledAudioService(factory, assets);
+    a.setMusicTrack('aurora');
+    await a.init();
+    expect(musicOf(created, 201)).toHaveLength(1);
+    expect(musicOf(created, 200)).toHaveLength(0);
   });
 
   it('never throws if audio init fails', async () => {
@@ -177,12 +315,15 @@ describe('PooledAudioService', () => {
     }, assets);
     await expect(a.init()).resolves.toBeUndefined();
     expect(() => a.play('valid')).not.toThrow();
+    expect(() => a.setMusicTrack('aurora')).not.toThrow();
+    expect(() => a.setMusicRequested(true)).not.toThrow();
   });
 
   it('null service records calls', () => {
     const n = new NullAudioService();
     n.playTile(2);
     n.play('invalid');
-    expect(n.calls).toEqual(['tile:2', 'invalid']);
+    n.setMusicTrack('aurora');
+    expect(n.calls).toEqual(['tile:2', 'invalid', 'music:aurora']);
   });
 });

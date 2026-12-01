@@ -19,7 +19,9 @@ npm test
 | `tests/engine/services` | haptic patterns, throttling, unsupported-effect fallback, audio preloading |
 | `tests/dictionary/*` | trie, spec accept/reject examples, 3-letter filtering, inflections, variants, case |
 | `tests/gestures/*` | hit testing, interpolation, backtracking, selection rules, real gesture hook incl. interruptions |
-| `tests/progression/*` | XP curve, rewards, personal bests, achievements (once only), shop purchases, insufficient coins |
+| `tests/progression/*` | Hybrid XP curve, additive upgrade multipliers and fractional carry, round rewards (boosted vs fixed bonuses), personal bests, achievements (once only), automatic level/achievement unlocks, cosmetic and upgrade purchases (double-tap guard, not-purchasable exclusives), registry integrity |
+| `tests/persistence/migration.test.ts` | v0 → v1 → v2 migration, level-preserving XP mapping (levels 1–99), refunds of retired items, idempotent reload, sanitize/repair |
+| `tests/components/shop.test.tsx` | Shop has three tabs, upgrade tier display and purchase, locked/owned/buy states, buy = equip |
 | `tests/persistence/*` | round trip, corruption recovery, interrupted writes, migrations, repair |
 | `tests/integration/*` | full round lifecycle through stores, restart persistence, replay, background/foreground |
 | `tests/components/*` | confirmation dialog, current-word label |
@@ -73,7 +75,11 @@ on at least one recent iPhone (ProMotion if available), one older iPhone
 **Audio**
 - [ ] Tile notes rise in pitch along a word, no clicks, no lag on first use
 - [ ] Silent switch on: no sound; other apps' music keeps playing (mix)
-- [ ] Sound and music toggles work independently
+- [ ] Sound and music toggles and both volume steppers work independently
+- [ ] Switching theme in the shop crossfades the music (~1.2 s) with no click or gap
+- [ ] Music loops without an audible gap (each theme track)
+- [ ] Music continues from home → game → results → home without restarting
+- [ ] Phone call / alarm during music: music stops, resumes when back in the app
 
 **Performance**
 - [ ] Xcode Instruments / Perf Monitor: UI thread stays at 60/120 FPS while swiping
@@ -82,7 +88,9 @@ on at least one recent iPhone (ProMotion if available), one older iPhone
 
 **Progress**
 - [ ] Coins/XP/achievements persist after force-quit and relaunch
-- [ ] Shop: buy, equip, insufficient coins message, level-locked item
+- [ ] Shop: three tabs; buy upgrade tier, cosmetic buy + auto-equip, insufficient coins, level-locked and achievement-only items
+- [ ] Equipped avatar on home, game and results; theme colours on board, tiles and line
+- [ ] Install 0.1.0 build, play, buy items, then install 0.2.0 over it: level kept, refund shown in coins, avatar/theme kept
 - [ ] Reset progress requires confirmation and keeps settings
 - [ ] Reduced motion (iOS setting and in-app): no movement animations
 

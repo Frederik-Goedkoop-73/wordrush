@@ -1,11 +1,14 @@
 /**
- * Achievement definitions (data only). The evaluation logic lives in
- * src/progression/achievementEngine.ts. IDs are stable and saved in player
- * data: never rename or reuse an id; to retire one, keep the definition.
+ * Lifetime achievements (data only). Evaluation: src/progression/achievementEngine.ts.
+ * Each unlocks once. Rewards: `rewardCoins` (fixed, never boosted) and/or
+ * exclusive cosmetics, which reference the achievement id from
+ * avatarConfig/themeConfig (`unlock: { type: 'achievement', ... }`).
+ * IDs are saved in player data: never rename or reuse an id.
  */
 import type { AchievementDefinition } from '../types/achievements';
 
 export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
+  // Total words
   {
     id: 'ach.first_word',
     title: 'First Word',
@@ -31,6 +34,16 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     condition: { type: 'lifetime_words', count: 1000 },
   },
   {
+    id: 'ach.word_legend',
+    title: 'Word Legend',
+    description: 'Discover 5,000 words.',
+    icon: '♜',
+    rewardCoins: 500,
+    condition: { type: 'lifetime_words', count: 5000 },
+  },
+
+  // Word length
+  {
     id: 'ach.long_shot',
     title: 'Long Shot',
     description: 'Discover a seven-letter word.',
@@ -39,12 +52,30 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     condition: { type: 'word_length', length: 7 },
   },
   {
+    id: 'ach.eight_wonder',
+    title: 'Eighth Wonder',
+    description: 'Discover an eight-letter word.',
+    icon: '✺',
+    rewardCoins: 80,
+    condition: { type: 'word_length', length: 8 },
+  },
+  {
     id: 'ach.word_giant',
     title: 'Word Giant',
     description: 'Discover a nine-letter word.',
     icon: '▲',
     rewardCoins: 120,
     condition: { type: 'word_length', length: 9 },
+  },
+
+  // Speed
+  {
+    id: 'ach.perfect_start',
+    title: 'Perfect Start',
+    description: 'Discover three words within the first ten seconds.',
+    icon: '➤',
+    rewardCoins: 30,
+    condition: { type: 'words_in_opening', count: 3, windowMs: 10_000 },
   },
   {
     id: 'ach.speed_demon',
@@ -55,12 +86,30 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     condition: { type: 'words_within_window', count: 5, windowMs: 10_000 },
   },
   {
+    id: 'ach.lightning',
+    title: 'Lightning',
+    description: 'Discover eight words within ten seconds.',
+    icon: 'ϟ',
+    rewardCoins: 100,
+    condition: { type: 'words_within_window', count: 8, windowMs: 10_000 },
+  },
+  {
     id: 'ach.combo_king',
     title: 'Combo King',
     description: 'Achieve a five-word combo.',
     icon: '✷',
     rewardCoins: 50,
     condition: { type: 'combo', count: 5 },
+  },
+
+  // High scores
+  {
+    id: 'ach.personal_best',
+    title: 'Personal Best',
+    description: 'Beat a previous personal record.',
+    icon: '★',
+    rewardCoins: 25,
+    condition: { type: 'personal_best' },
   },
   {
     id: 'ach.high_roller',
@@ -71,6 +120,32 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     condition: { type: 'score_in_mode', mode: 'classic', score: 5000 },
   },
   {
+    id: 'ach.blitz_ace',
+    title: 'Blitz Ace',
+    description: 'Score 3,000 points in Blitz mode.',
+    icon: '◈',
+    rewardCoins: 100,
+    condition: { type: 'score_in_mode', mode: 'blitz', score: 3000 },
+  },
+  {
+    id: 'ach.score_legend',
+    title: 'Score Legend',
+    description: 'Score 10,000 points in Classic mode.',
+    icon: '✪',
+    rewardCoins: 200,
+    condition: { type: 'score_in_mode', mode: 'classic', score: 10_000 },
+  },
+
+  // Games completed
+  {
+    id: 'ach.regular',
+    title: 'Regular',
+    description: 'Complete 10 games.',
+    icon: '●',
+    rewardCoins: 40,
+    condition: { type: 'games_played', count: 10 },
+  },
+  {
     id: 'ach.marathon',
     title: 'Marathon',
     description: 'Complete 50 games.',
@@ -79,27 +154,37 @@ export const ACHIEVEMENTS: readonly AchievementDefinition[] = [
     condition: { type: 'games_played', count: 50 },
   },
   {
+    id: 'ach.centurion',
+    title: 'Centurion',
+    description: 'Complete 100 games.',
+    icon: 'Ⅽ',
+    rewardCoins: 200,
+    condition: { type: 'games_played', count: 100 },
+  },
+  {
+    id: 'ach.devoted',
+    title: 'Devoted',
+    description: 'Complete 500 games.',
+    icon: 'Ⅾ',
+    rewardCoins: 500,
+    condition: { type: 'games_played', count: 500 },
+  },
+
+  // Cosmetic collection (starter items do not count)
+  {
     id: 'ach.collector',
     title: 'Collector',
-    description: 'Unlock five shop items.',
+    description: 'Collect five avatars or themes.',
     icon: '❖',
     rewardCoins: 50,
     condition: { type: 'items_unlocked', count: 5 },
   },
   {
-    id: 'ach.perfect_start',
-    title: 'Perfect Start',
-    description: 'Discover three words within the first ten seconds.',
-    icon: '➤',
-    rewardCoins: 30,
-    condition: { type: 'words_in_opening', count: 3, windowMs: 10_000 },
-  },
-  {
-    id: 'ach.personal_best',
-    title: 'Personal Best',
-    description: 'Beat a previous personal record.',
-    icon: '★',
-    rewardCoins: 25,
-    condition: { type: 'personal_best' },
+    id: 'ach.curator',
+    title: 'Curator',
+    description: 'Collect ten avatars or themes.',
+    icon: '❂',
+    rewardCoins: 150,
+    condition: { type: 'items_unlocked', count: 10 },
   },
 ];

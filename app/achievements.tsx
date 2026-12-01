@@ -2,6 +2,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Header } from '../src/components/ui/Header';
 import { Screen } from '../src/components/ui/Screen';
 import { ACHIEVEMENTS } from '../src/config/achievementConfig';
+import { cosmeticRewardsFor } from '../src/config/cosmeticConfig';
 import { achievementProgress } from '../src/progression/achievementEngine';
 import { usePlayerStore } from '../src/store/playerStore';
 import { colors } from '../src/theme/colors';
@@ -23,6 +24,7 @@ export default function Achievements() {
         const done = !!profile.achievements[a.id];
         const p = achievementProgress(a, profile);
         const pct = p.target ? p.current / p.target : 0;
+        const exclusive = cosmeticRewardsFor(a.id);
         return (
           <View
             key={a.id}
@@ -36,6 +38,11 @@ export default function Achievements() {
             <View style={styles.body}>
               <Text style={[typography.heading, { color: done ? colors.text : colors.textMuted }]}>{a.title}</Text>
               <Text style={[typography.body, { color: colors.textMuted, fontSize: 14 }]}>{a.description}</Text>
+              {exclusive.length > 0 && (
+                <Text style={[typography.label, { color: colors.xp, textTransform: 'none' }]}>
+                  Exclusive {exclusive.map((c) => `${c.kind} “${c.name}”`).join(', ')}
+                </Text>
+              )}
               {!done && p.target > 1 && (
                 <View style={styles.progressRow}>
                   <View style={styles.track}>
@@ -47,7 +54,7 @@ export default function Achievements() {
                 </View>
               )}
             </View>
-            <Text style={[typography.label, { color: colors.coin }]}>+{a.rewardCoins}</Text>
+            {a.rewardCoins > 0 && <Text style={[typography.label, { color: colors.coin }]}>+{a.rewardCoins}</Text>}
           </View>
         );
       })}
