@@ -28,6 +28,10 @@
       },
       "edgeToEdgeEnabled": true
     },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
     "plugins": [
       "expo-router",
       [
@@ -42,6 +46,7 @@
       "expo-audio"
     ],
     "experiments": {
+      "baseUrl": "/wordrush",
       "typedRoutes": false
     }
   }
