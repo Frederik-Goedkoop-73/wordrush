@@ -111,13 +111,13 @@ describe('complete game lifecycle', () => {
 
   it('shop purchase, equip and persistence', async () => {
     usePlayerStore.getState().debug.addCoins(1000);
-    const res = usePlayerStore.getState().purchase('theme.aurora');
+    const res = usePlayerStore.getState().purchase('theme.sage');
     expect(res.ok).toBe(true);
-    usePlayerStore.getState().equip('theme.aurora');
+    usePlayerStore.getState().equip('theme.sage');
     await configureServicesFlush();
     const reloaded = await new SaveRepository(store).load();
-    expect(reloaded.data.profile.equipped.theme).toBe('theme.aurora');
-    const broke = usePlayerStore.getState().purchase('avatar.crown');
+    expect(reloaded.data.profile.equipped.theme).toBe('theme.sage');
+    const broke = usePlayerStore.getState().purchase('avatar.robot');
     expect(broke).toEqual({ ok: false, error: 'level_too_low' });
   });
 
@@ -139,12 +139,12 @@ describe('complete game lifecycle', () => {
     configureServices({ audio });
     const unbind = bindSettingsToServices();
     usePlayerStore.getState().equip('theme.midnight');
-    usePlayerStore.getState().equip('theme.aurora');
+    usePlayerStore.getState().equip('theme.sage');
     unbind();
     expect(audio.calls.filter((c) => c.startsWith('music:'))).toEqual([
-      'music:aurora', // bound while Aurora was equipped
+      'music:slate', // bound while Sage was equipped
       'music:midnight',
-      'music:aurora',
+      'music:slate',
     ]);
   });
 

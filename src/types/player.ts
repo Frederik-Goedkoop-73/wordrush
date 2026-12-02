@@ -3,7 +3,7 @@ import type { UpgradeKind } from './progression';
 import type { QuestState } from './quests';
 
 /** Bump when the saved shape changes and add a migration in migrationService. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 export interface Settings {
   haptics: boolean;

@@ -3,7 +3,12 @@
  * must reference things that exist, so new content cannot break the game.
  */
 import { MUSIC_TRACKS } from '../../src/assets/generated/musicRegistry';
-import { SVG_AVATARS, SVG_BACKGROUNDS } from '../../src/assets/generated/svgRegistry';
+import {
+  SVG_AVATARS,
+  SVG_AVATAR_RARITY,
+  SVG_BACKGROUNDS,
+  SVG_BACKGROUND_RARITY,
+} from '../../src/assets/generated/svgRegistry';
 import { ACHIEVEMENTS } from '../../src/config/achievementConfig';
 import { AVATARS, DEFAULT_AVATAR_ID } from '../../src/config/avatarConfig';
 import { COSMETICS } from '../../src/config/cosmeticConfig';
@@ -11,6 +16,7 @@ import { MAX_LEVEL } from '../../src/config/progressionConfig';
 import { DEFAULT_THEME_ID, THEMES } from '../../src/config/themeConfig';
 import { UPGRADE_PRICES } from '../../src/config/upgradeConfig';
 import { DEFAULT_MUSIC_KEY } from '../../src/services/audioAssets';
+import { V3_RETIRED_COSMETICS } from '../../src/services/migrationService';
 
 const ID_RE = /^(avatar|theme)\.[a-z0-9_]+$/;
 const COLOR_RE = /^(#[0-9A-Fa-f]{6}|rgba?\([\d\s.,]+\))$/;
@@ -46,6 +52,19 @@ describe('registry integrity', () => {
 
   it('avatar art keys point at bundled SVGs when set', () => {
     for (const a of AVATARS) if (a.art) expect(SVG_AVATARS[a.art]).toBeDefined();
+  });
+
+  it('every bundled avatar and background is used exactly once, with the rarity of its folder', () => {
+    const avatarArt = AVATARS.map((a) => a.art);
+    expect([...avatarArt].sort()).toEqual(Object.keys(SVG_AVATARS).sort());
+    for (const a of AVATARS) expect(a.rarity).toBe(SVG_AVATAR_RARITY[a.art!]);
+    const bgArt = THEMES.map((t) => t.background);
+    expect([...bgArt].sort()).toEqual(Object.keys(SVG_BACKGROUNDS).sort());
+    for (const t of THEMES) expect(t.rarity).toBe(SVG_BACKGROUND_RARITY[t.background!]);
+  });
+
+  it('no retired 0.3.0 cosmetic id is reused', () => {
+    for (const id of Object.keys(V3_RETIRED_COSMETICS)) expect(COSMETICS.find((c) => c.id === id)).toBeUndefined();
   });
 
   it('every theme has bundled music, valid colours and a valid optional background', () => {

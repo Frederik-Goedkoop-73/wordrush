@@ -52,8 +52,8 @@ describe('Quests screen', () => {
     expect(screen.getByTestId('quests-tab-daily')).toBeTruthy();
     expect(screen.getByTestId('quests-tab-weekly')).toBeTruthy();
     const [c1, c2, h] = save.profile.quests.daily!.quests;
-    expect(border(c1!.id)).toBe(RARITY_COLOR.normal); // identical to the Common cosmetic colour
-    expect(border(c2!.id)).toBe(RARITY_COLOR.normal);
+    expect(border(c1!.id)).toBe(RARITY_COLOR.common); // identical to the Common cosmetic colour
+    expect(border(c2!.id)).toBe(RARITY_COLOR.common);
     expect(border(h!.id)).toBe(QUEST_RARITY_COLOR.hard);
     expect(screen.getByTestId('quests-completed-count').props.children.join('')).toBe('0/3 completed');
     expect(screen.getByTestId('quest-countdown-daily')).toBeTruthy();

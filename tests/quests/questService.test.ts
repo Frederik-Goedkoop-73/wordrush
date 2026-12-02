@@ -275,14 +275,14 @@ describe('achievements and exclusive cosmetics from quests', () => {
     expect(r.profile.achievements['ach.quest_starter']).toBeDefined();
   });
 
-  it('unlocks the Laurel avatar with the first Legendary quest', () => {
+  it('unlocks the Kraken avatar with the first Legendary quest', () => {
     const p = finishWeeklyRegulars(fresh());
     const r = forceComplete(p, p.quests.weekly!.legendary!.id, TUE);
     expect(r.outcome.newAchievements.map((a) => a.id)).toContain('ach.legend_hunter');
-    expect(r.profile.unlockedItems).toContain('avatar.laurel');
+    expect(r.profile.unlockedItems).toContain('avatar.kraken');
   });
 
-  it('unlocks Expedition (25 quests), Compass (100) and Mythic (10 Legendary) from totals', () => {
+  it('unlocks Aurora (25 quests), Alien (100) and Lunar (10 Legendary) from totals', () => {
     const base = fresh();
     const withStats = (completed: number, legendaryCompleted: number) => ({
       ...base,
@@ -290,10 +290,10 @@ describe('achievements and exclusive cosmetics from quests', () => {
     });
     const id = base.quests.daily!.quests[0]!.id;
     const r = forceComplete(withStats(99, 9), id, TUE).profile; // the 100th quest
-    expect(r.unlockedItems).toEqual(expect.arrayContaining(['theme.expedition', 'avatar.compass']));
-    expect(r.unlockedItems).not.toContain('theme.mythic');
+    expect(r.unlockedItems).toEqual(expect.arrayContaining(['theme.aurora', 'avatar.alien']));
+    expect(r.unlockedItems).not.toContain('theme.lunar');
     const l = finishWeeklyRegulars(withStats(200, 9));
-    expect(forceComplete(l, l.quests.weekly!.legendary!.id, TUE).profile.unlockedItems).toContain('theme.mythic');
+    expect(forceComplete(l, l.quests.weekly!.legendary!.id, TUE).profile.unlockedItems).toContain('theme.lunar');
   });
 
   it('runs after normal round rewards without changing them', () => {

@@ -3,9 +3,9 @@
  * permanent upgrades. Data lives in src/config; logic in src/progression.
  */
 
-export type Rarity = 'normal' | 'rare' | 'epic' | 'legendary';
+export type Rarity = 'common' | 'rare' | 'epic' | 'legendary';
 
-export const RARITY_ORDER: readonly Rarity[] = ['normal', 'rare', 'epic', 'legendary'];
+export const RARITY_ORDER: readonly Rarity[] = ['common', 'rare', 'epic', 'legendary'];
 
 /**
  * How a cosmetic is obtained. Exactly one rule per item.

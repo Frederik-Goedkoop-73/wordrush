@@ -19,7 +19,7 @@ describe('SaveRepository', () => {
     const res = await r.load();
     expect(res.source).toBe('new');
     expect(res.data.profile.coins).toBe(0);
-    expect(res.data.profile.unlockedItems).toContain('avatar.spark');
+    expect(res.data.profile.unlockedItems).toContain('avatar.cat');
   });
 
   it('round-trips a save (survives restart)', async () => {

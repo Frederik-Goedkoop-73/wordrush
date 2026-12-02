@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0 – 2026-12-02 (new avatar and background art)
+
+### Changed
+- Avatars and themes replaced by Phil's new art: 24 avatars and 12
+  backgrounds, each theme now built around its background SVG with a palette
+  derived from it. Catalogue in [PROGRESSION.md](PROGRESSION.md).
+- Art lives in rarity folders (`assets/avatars/<rarity>/`,
+  `assets/themes/backgrounds/<rarity>/`); the folder sets the rarity.
+  Cosmetic rarity "Normal" is renamed "Common".
+- `assets:build` reads the rarity folders, allows `-` in art keys and emits
+  `SVG_AVATAR_RARITY` / `SVG_BACKGROUND_RARITY`.
+
+### Removed
+- The 0.3.0 avatars (Spark, Comet, Leaf, Wave, Crown, Rocket, Giant,
+  Lightning, Curator, Laureate, Compass, Laurel) and themes (Plum Dusk,
+  Slate, Nebula, Gilded, Expedition, Mythic) and their SVGs.
+
+### Save data
+- Schema v4: retired purchases refunded, retired items removed, equipped
+  retired items reset to Cat / Midnight; successors of level and achievement
+  items granted retroactively. See [DATA_MODEL.md](DATA_MODEL.md).
+
 ## 0.3.0 – 2026-12-01 (quests)
 
 Gameplay, scoring, gestures, visual identity and existing screens are

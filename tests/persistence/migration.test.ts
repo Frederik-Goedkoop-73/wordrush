@@ -103,18 +103,19 @@ describe('migrations', () => {
     expect(p.stats.bestScores.classic).toBe(4200);
     expect(p.achievements['ach.word_hunter']).toEqual({ unlockedAt: '2026-11-02T10:01:00.000Z' });
     expect(p.processedRounds).toEqual(['round-1', 'round-2']);
-    // Compatible cosmetics kept and still equipped
-    expect(p.unlockedItems).toEqual(
-      expect.arrayContaining(['avatar.spark', 'theme.midnight', 'avatar.comet', 'theme.aurora']),
-    );
-    expect(p.equipped).toEqual({ avatar: 'avatar.comet', theme: 'theme.aurora' });
+    // Aurora survived every art change and stays equipped. Spark and Comet were
+    // replaced by the 0.4.0 art: Comet (150) refunded, avatar back to the default.
+    expect(p.unlockedItems).toEqual(expect.arrayContaining(['avatar.cat', 'theme.midnight', 'theme.aurora']));
+    expect(p.unlockedItems).not.toContain('avatar.spark');
+    expect(p.unlockedItems).not.toContain('avatar.comet');
+    expect(p.equipped).toEqual({ avatar: 'avatar.cat', theme: 'theme.aurora' });
     // Retired categories removed and refunded: Mo 300 + Candy 300 + Sunset 150 + Confetti 350
     for (const id of ['char.pip', 'char.mo', 'tile.candy', 'trail.sunset', 'fx.confetti', 'tile.paper'])
       expect(p.unlockedItems).not.toContain(id);
-    // Retroactive: Regular (10 games, +40) and the level-5 avatar
+    // Retroactive: Regular (10 games, +40) and the level-5 and level-10 avatars
     expect(p.achievements['ach.regular']).toBeDefined();
-    expect(p.unlockedItems).toContain('avatar.owl');
-    expect(p.coins).toBe(300 + 1100 + 40);
+    expect(p.unlockedItems).toEqual(expect.arrayContaining(['avatar.owl', 'avatar.raccoon']));
+    expect(p.coins).toBe(300 + 1100 + 150 + 40);
     // New fields
     expect(p.upgrades).toEqual({ xpBoost: 0, coinBoost: 0 });
     expect(p.rewardCarry).toEqual({ xp: 0, coins: 0 });
@@ -128,8 +129,9 @@ describe('migrations', () => {
       reducedMotion: 'on',
     });
     // Documented, not silent
-    expect(p.migrationLog).toHaveLength(2); // v1->v2 and v2->v3
+    expect(p.migrationLog).toHaveLength(3); // v1->v2, v2->v3 and v3->v4
     expect(p.migrationLog[1]!.fromVersion).toBe(2);
+    expect(p.migrationLog[2]!.notes.join('\n')).toMatch(/refunded 150 coins for Comet avatar/);
     expect(p.migrationLog[0]!.notes.join('\n')).toMatch(/level 10 kept/);
     expect(p.migrationLog[0]!.notes.join('\n')).toMatch(/total refund 1100 coins/);
     expect(res.issues).toEqual(expect.arrayContaining(['migrated v1 -> v2', 'retroactive unlock avatar.owl']));
@@ -149,9 +151,10 @@ describe('migrations', () => {
     expect(levelForXp(res.data.profile.xp)).toBe(40);
     // Only retroactive achievement coins from stored stats:
     // First Word 10 + Word Hunter 50 + Long Shot 40 ('planets') + Regular 40
-    expect(res.data.profile.coins).toBe(10 + 50 + 40 + 40);
+    // + Collector 50 (five level-reward cosmetics)
+    expect(res.data.profile.coins).toBe(10 + 50 + 40 + 40 + 50);
     expect(res.data.profile.unlockedItems).toEqual(
-      expect.arrayContaining(['avatar.owl', 'avatar.rocket', 'avatar.dragon', 'theme.ember']),
+      expect.arrayContaining(['avatar.owl', 'avatar.raccoon', 'avatar.astronaut', 'avatar.dragon', 'theme.synthwave']),
     );
   });
 
@@ -161,7 +164,77 @@ describe('migrations', () => {
       NOW,
     );
     if (!res.ok) throw new Error(res.error);
-    expect(res.data.profile.equipped).toEqual({ avatar: 'avatar.spark', theme: 'theme.midnight' });
+    expect(res.data.profile.equipped).toEqual({ avatar: 'avatar.cat', theme: 'theme.midnight' });
+  });
+
+  describe('v3 (0.3.0) -> v4 (0.4.0) new art', () => {
+    function v3Save(profile: Record<string, unknown>) {
+      const base = JSON.parse(JSON.stringify(createDefaultSave(NOW)));
+      base.schemaVersion = 3;
+      base.profile.migrationLog = [];
+      Object.assign(base.profile, profile);
+      return base;
+    }
+
+    it('refunds retired purchases, keeps surviving ids and resets retired equipped items', () => {
+      const res = migrateSave(
+        v3Save({
+          coins: 100,
+          xp: totalXpForLevel(16),
+          unlockedItems: [
+            'avatar.spark',
+            'theme.midnight', // old starters (free)
+            'avatar.comet',
+            'avatar.crown',
+            'theme.plum', // retired purchases: 150 + 1500 + 600
+            'avatar.fox',
+            'theme.aurora', // survive under the same id
+            'avatar.owl',
+            'avatar.rocket',
+            'theme.ember', // level rewards (rocket retired)
+          ],
+          equipped: { avatar: 'avatar.crown', theme: 'theme.ember' },
+        }),
+        NOW,
+      );
+      if (!res.ok) throw new Error(res.error);
+      const p = res.data.profile;
+      expect(res.data.schemaVersion).toBe(4);
+      for (const id of ['avatar.spark', 'avatar.comet', 'avatar.crown', 'theme.plum', 'avatar.rocket'])
+        expect(p.unlockedItems).not.toContain(id);
+      expect(p.unlockedItems).toEqual(
+        expect.arrayContaining([
+          'avatar.cat',
+          'theme.midnight',
+          'avatar.fox',
+          'theme.aurora',
+          'theme.ember',
+          'avatar.owl',
+        ]),
+      );
+      // Level 16 successors granted retroactively (no refund for level items)
+      expect(p.unlockedItems).toEqual(expect.arrayContaining(['avatar.raccoon', 'theme.synthwave']));
+      expect(p.equipped).toEqual({ avatar: 'avatar.cat', theme: 'theme.ember' });
+      const log = p.migrationLog.find((n) => n.fromVersion === 3)!;
+      expect(log.notes.join('\n')).toMatch(/total refund 2250 coins/);
+      // 100 + refund 2250 + retroactive Collector (50; 6 non-starter items owned)
+      expect(p.coins).toBe(100 + 2250 + 50);
+    });
+
+    it('re-grants achievement exclusives through their new successors', () => {
+      const res = migrateSave(
+        v3Save({
+          achievements: { 'ach.legend_hunter': { unlockedAt: '2026-11-20T10:00:00.000Z' } },
+          unlockedItems: ['avatar.spark', 'theme.midnight', 'avatar.laurel'],
+          equipped: { avatar: 'avatar.laurel', theme: 'theme.midnight' },
+        }),
+        NOW,
+      );
+      if (!res.ok) throw new Error(res.error);
+      expect(res.data.profile.unlockedItems).toContain('avatar.kraken');
+      expect(res.data.profile.unlockedItems).not.toContain('avatar.laurel');
+      expect(res.data.profile.equipped.avatar).toBe('avatar.cat');
+    });
   });
 
   it('upgrades the v0 prototype format through v1 to the current schema', () => {
@@ -232,17 +305,17 @@ describe('sanitize (corrupted data recovery)', () => {
   it('restores missing starter items and un-equips items the player does not own', () => {
     const save = asJson(createDefaultSave(NOW));
     save.profile.unlockedItems = ['theme.aurora'];
-    save.profile.equipped.avatar = 'avatar.crown';
+    save.profile.equipped.avatar = 'avatar.robot';
     save.profile.equipped.theme = 'theme.aurora';
     const out = sanitize(save, NOW);
-    expect(out.profile.unlockedItems).toEqual(expect.arrayContaining(['avatar.spark', 'theme.aurora']));
-    expect(out.profile.equipped.avatar).toBe('avatar.spark');
+    expect(out.profile.unlockedItems).toEqual(expect.arrayContaining(['avatar.cat', 'theme.aurora']));
+    expect(out.profile.equipped.avatar).toBe('avatar.cat');
     expect(out.profile.equipped.theme).toBe('theme.aurora');
   });
 
   it('refuses to equip an avatar in the theme slot', () => {
     const save = asJson(createDefaultSave(NOW));
-    save.profile.equipped.theme = 'avatar.spark';
+    save.profile.equipped.theme = 'avatar.cat';
     expect(sanitize(save, NOW).profile.equipped.theme).toBe('theme.midnight');
   });
 

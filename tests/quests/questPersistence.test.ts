@@ -60,7 +60,10 @@ describe('quest persistence', () => {
     expect(res.data.schemaVersion).toBe(SCHEMA_VERSION);
     expect(res.issues).toContain('migrated v2 -> v3');
     expect(res.data.profile.quests.daily).toBeNull();
-    expect(res.data.profile.migrationLog.at(-1)).toMatchObject({ fromVersion: 2, toVersion: 3 });
+    expect(res.data.profile.migrationLog.find((n) => n.fromVersion === 2)).toMatchObject({
+      fromVersion: 2,
+      toVersion: 3,
+    });
     const r = refreshQuests(res.data.profile, TUE);
     expect(r.profile.quests.daily!.quests).toHaveLength(3);
   });

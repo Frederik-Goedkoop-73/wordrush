@@ -80,44 +80,57 @@ rounds the player receives exactly `base × multiplier`, neither rounded up
 ## Avatars and themes
 
 Data-driven registries with stable ids (`avatar.*`, `theme.*`), four
-rarities (Normal, Rare, Epic, Legendary) and one unlock rule each:
+rarities (Common, Rare, Epic, Legendary, taken from the art's folder) and one
+unlock rule each:
 
 | Rule | Behaviour |
 |---|---|
-| `default` | Owned from the start (Spark, Midnight) |
+| `default` | Owned from the start (Cat, Midnight) |
 | `purchase` (+ optional `minLevel`) | Bought in the shop; locked below the minimum level |
 | `level` | Granted automatically on reaching the level; never sold |
 | `achievement` | Granted automatically when the achievement unlocks; never sold |
 
-Current catalogue (placeholder art/colours/music, final assets to follow):
+Current catalogue (0.4.0 art; every theme has its own SVG background, music
+shared from the 7 bundled tracks):
 
 | Id | Rarity | Unlock |
 |---|---|---|
-| avatar.spark | Normal | Starter |
-| avatar.comet | Normal | 150 coins |
-| avatar.leaf | Normal | 200 coins |
-| avatar.wave | Rare | 400 coins, level 5+ |
-| avatar.fox | Rare | 700 coins, level 10+ |
-| avatar.crown | Epic | 1,500 coins, level 15+ |
-| avatar.phoenix | Legendary | 5,000 coins, level 30+ |
+| avatar.cat | Common | Starter |
+| avatar.dog | Common | 150 coins |
+| avatar.frog | Common | 200 coins |
+| avatar.rabbit | Common | 250 coins |
+| avatar.bear | Common | 300 coins |
+| avatar.panda | Common | 350 coins |
 | avatar.owl | Rare | Level 5 |
-| avatar.rocket | Epic | Level 20 |
+| avatar.penguin | Rare | 400 coins, level 5+ |
+| avatar.koala | Rare | 550 coins, level 8+ |
+| avatar.fox | Rare | 700 coins, level 10+ |
+| avatar.raccoon | Rare | Level 10 |
+| avatar.axolotl | Rare | 900 coins, level 12+ |
+| avatar.robot | Epic | 1,500 coins, level 15+ |
+| avatar.astronaut | Epic | Level 20 |
+| avatar.wizard | Epic | Achievement Word Giant |
+| avatar.ninja | Epic | Achievement Lightning |
+| avatar.ghost | Epic | Achievement Curator |
+| avatar.alien | Epic | Achievement Pathfinder (100 quests) |
+| avatar.phoenix | Legendary | 5,000 coins, level 30+ |
+| avatar.sun_guardian | Legendary | 8,000 coins, level 35+ |
 | avatar.dragon | Legendary | Level 40 |
-| avatar.giant | Epic | Achievement Word Giant |
-| avatar.lightning | Epic | Achievement Lightning |
-| avatar.curator | Epic | Achievement Curator |
-| avatar.laureate | Legendary | Achievement Score Legend |
-| avatar.compass | Epic | Achievement Pathfinder (100 quests) |
-| avatar.laurel | Legendary | Achievement Legend Hunter (1 Legendary quest) |
-| theme.midnight | Normal | Starter (the 0.1 look) |
-| theme.aurora | Normal | 300 coins |
-| theme.plum | Rare | 600 coins, level 5+ |
-| theme.slate | Rare | 1,200 coins, level 12+ |
-| theme.ember | Epic | Level 15 |
-| theme.nebula | Legendary | Achievement Centurion |
-| theme.gilded | Legendary | Achievement Word Legend |
-| theme.expedition | Epic | Achievement Quest Seeker (25 quests) |
-| theme.mythic | Legendary | Achievement Mythmaker (10 Legendary quests) |
+| avatar.moon_guardian | Legendary | Level 50 |
+| avatar.unicorn | Legendary | Achievement Score Legend |
+| avatar.kraken | Legendary | Achievement Legend Hunter (1 Legendary quest) |
+| theme.midnight | Common | Starter |
+| theme.sage | Common | 250 coins |
+| theme.dusk | Common | 350 coins |
+| theme.forest | Rare | 600 coins, level 5+ |
+| theme.ocean | Rare | 900 coins, level 8+ |
+| theme.desert | Rare | 1,200 coins, level 12+ |
+| theme.synthwave | Epic | Level 15 |
+| theme.crystal | Epic | 2,500 coins, level 20+ |
+| theme.aurora | Epic | Achievement Quest Seeker (25 quests) |
+| theme.celestial | Legendary | Achievement Centurion |
+| theme.ember | Legendary | Achievement Word Legend |
+| theme.lunar | Legendary | Achievement Mythmaker (10 Legendary quests) |
 
 One avatar and one theme are equipped at a time. The avatar shows on the
 home screen (top-left and as the hero), the game screen footer, the results

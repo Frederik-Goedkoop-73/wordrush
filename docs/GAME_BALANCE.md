@@ -107,12 +107,15 @@ Rounds to purchase milestones:
 - **Not inflationary while there is something to buy.** Unspent balances stay
   in the hundreds while players are working through the catalogue (Regular,
   mixed: 397–797 coins at rounds 50–250). Total coin sink today is
-  36,050 (upgrades) + 10,050 (cosmetics) = 46,100 coins.
+  36,050 (upgrades) + 24,100 (cosmetics, 0.4.0 catalogue; was 10,050) =
+  60,150 coins. Re-simulated for 0.4.0: Regular/mixed still holds 21–1,591
+  coins at rounds 50–500, so the bigger catalogue extends the sink without
+  starving upgrades.
 - **The sink runs out.** Once everything is bought (Regular ≈ 700 rounds,
   ≈ 23 h), coins accumulate (Regular ≈ 22,000 at round 1,000). This is a
   content-volume limit, not a curve problem: each new purchasable avatar or
   theme extends it. Worth revisiting before release.
-- **Skill-gated exclusives.** Score Legend (10,000 in Classic, avatar.laureate)
+- **Skill-gated exclusives.** Score Legend (10,000 in Classic, avatar.unicorn)
   was not reached by the Casual or Regular model in 1,500 rounds; Lightning
   (8 words in 10 s) not by Casual. That is intended for Epic/Legendary
   exclusives but means some players never see them.
@@ -156,7 +159,7 @@ Rounds to level, without → with quests (mixed strategy):
   (Blitz/Zen quests). Previous tables assumed Classic only.
 - **Inflation unchanged in kind.** Quests add ~50–190 coins a day; once the
   catalogue is bought, balances still accumulate (see checkpoints). Quest
-  exclusives (Expedition, Compass, Laurel, Mythic) are earned, not sold, so
+  exclusives (Aurora, Alien, Kraken, Lunar) are earned, not sold, so
   they do not add a coin sink.
 
 ### Recommendation

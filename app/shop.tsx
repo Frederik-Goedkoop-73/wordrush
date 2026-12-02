@@ -4,6 +4,8 @@
  */
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { SvgXml } from 'react-native-svg';
+import { SVG_BACKGROUNDS } from '../src/assets/generated/svgRegistry';
 import { Avatar } from '../src/components/ui/Avatar';
 import { Button } from '../src/components/ui/Button';
 import { CoinBalance, CoinIcon } from '../src/components/ui/CoinBalance';
@@ -243,11 +245,17 @@ function CosmeticCard({
   );
 }
 
-/** Mini board preview: background, board plate, a resting and a selected tile, and the line colour. */
+/** Mini board preview: background art, board plate, a resting and a selected tile, and the line colour. */
 function ThemeSwatch({ id }: { id: string }) {
   const t = resolveTheme(id);
+  const art = t.definition.background ? SVG_BACKGROUNDS[t.definition.background] : undefined;
   return (
     <View style={[styles.swatch, { backgroundColor: t.theme.background, borderColor: t.theme.boardBorder }]}>
+      {art ? (
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <SvgXml xml={art} width="100%" height="100%" preserveAspectRatio="xMidYMid slice" />
+        </View>
+      ) : null}
       <View style={[styles.swatchBoard, { backgroundColor: t.theme.board }]}>
         {(['W', 'O'] as const).map((l, i) => (
           <View
@@ -308,7 +316,7 @@ const styles = StyleSheet.create({
   requirement: { color: colors.textMuted, textTransform: 'none', minHeight: 44, textAlignVertical: 'center' },
   swatch: {
     width: 84,
-    height: 72,
+    height: 84,
     borderRadius: 14,
     borderWidth: 2,
     alignItems: 'center',

@@ -8,12 +8,12 @@ No game-engine, gesture or screen code changes.
 
 ```
 assets/
-  avatars/<key>.svg                 avatar artwork (square)
-  themes/backgrounds/<key>.svg      optional theme background
+  avatars/<rarity>/<key>.svg               avatar artwork (square)
+  themes/backgrounds/<rarity>/<key>.svg    theme background (portrait, e.g. 1080x1920)
   music/<key>.m4a                   theme music (one file per theme)
   audio/*.wav                       gameplay sound effects (unchanged, see AUDIO.md)
 src/assets/generated/
-  svgRegistry.ts                    GENERATED: SVG markup keyed by file name
+  svgRegistry.ts                    GENERATED: SVG markup + folder rarity keyed by file name
   musicRegistry.ts                  GENERATED: static require() per music file
 src/config/
   avatarConfig.ts                   avatar registry (data)
@@ -78,44 +78,49 @@ Recommendations:
 See [AUDIO.md](AUDIO.md). Short version: AAC in `.m4a`, 44.1 kHz,
 96–128 kbps, mono or stereo, 30–120 s, designed to loop, ≤ 4 MB.
 
+## Rarity comes from the folder
+
+`<rarity>` is one of `common`, `rare`, `epic`, `legendary`. The folder is the
+single source of truth: the build script writes `SVG_AVATAR_RARITY` /
+`SVG_BACKGROUND_RARITY` and the configs read the rarity from there, so moving
+a file to another folder (then `npm run assets:build`) changes its rarity.
+SVGs placed directly in `assets/avatars/` or `assets/themes/backgrounds/`, or
+in an unknown folder, are rejected. File keys are lowercase `a-z`, `0-9`, `_`
+and `-`, unique across all rarity folders. `assets/manifest.json` is an
+optional art-handoff list and is not read by the build.
+
 ## Add an avatar
 
-1. Save the artwork as `assets/avatars/<key>.svg`.
+1. Save the artwork as `assets/avatars/<rarity>/<key>.svg`.
 2. Run `npm run assets:build` (fix any reported errors).
 3. Add an entry to `AVATARS` in `src/config/avatarConfig.ts`:
    ```ts
-   {
-     id: 'avatar.night_owl',
-     kind: 'avatar',
+   avatar({
+     id: 'avatar.night_owl',               // ids use _ ; the art key may use -
      name: 'Night Owl',
      description: 'Plays after dark.',
-     rarity: 'rare',                       // normal | rare | epic | legendary
      unlock: { type: 'purchase', price: 600, minLevel: 8 },
      // or { type: 'level', level: 25 }
      // or { type: 'achievement', achievementId: 'ach.marathon' }
-     art: 'night_owl',                     // file key from step 1
-   },
+     art: 'night-owl',                     // file key from step 1 (rarity comes from its folder)
+   }),
    ```
-4. Run `npm test` (the registry-integrity test checks ids, art keys and
-   achievement references).
-
-You can add the entry before the artwork exists: leave out `art` and the game
-shows a rarity-coloured placeholder with the avatar's initial.
+4. Run `npm test` (the registry-integrity test checks ids, art keys,
+   achievement references, that every bundled SVG is used exactly once and
+   that each item's rarity matches its folder).
 
 ## Add a theme
 
 1. Music: save `assets/music/<key>.m4a`.
-2. Optional background: save `assets/themes/backgrounds/<key>.svg`.
+2. Background: save `assets/themes/backgrounds/<rarity>/<key>.svg`.
 3. Run `npm run assets:build`.
 4. Add an entry to `THEMES` in `src/config/themeConfig.ts`. Copy an existing
    theme and change the values:
    ```ts
-   {
+   theme({
      id: 'theme.deep_sea',
-     kind: 'theme',
      name: 'Deep Sea',
      description: 'Quiet blue depths.',
-     rarity: 'epic',
      unlock: { type: 'level', level: 25 },
      colors: {
        background: '#051726', backgroundDeep: '#020D16',   // screen
@@ -128,11 +133,13 @@ shows a rarity-coloured placeholder with the avatar's initial.
      },
      tileRadiusRatio: 0.24,   // tile corner radius / tile size
      lineWidthRatio: 0.2,     // line width / tile size
-     background: 'deep_sea',  // optional, key from step 2
-     backgroundOpacity: 0.6,  // optional, default 1
+     background: 'deep_sea',  // key from step 2 (rarity comes from its folder)
+     backgroundOpacity: 1,    // optional, default 1
      music: 'deep_sea',       // key from step 1
-   },
+   }),
    ```
+   Base `background`/`board` on the SVG's gradient so the board sits well on
+   the art.
 5. Run `npm test`. Check contrast: `tileLetter` on `tileFace` and
    `selectedLetter` on `selectedFace` should be ≥ 4.5:1 (WCAG AA).
 
@@ -150,6 +157,12 @@ Midnight track and logs a warning; the theme still works.
 
 Overwrite the file with the same name, run `npm run assets:build`, rebuild the
 app. Current placeholders: all 7 music tracks (pitch-shifted copies of the 0.1
-loop), the 5 avatar SVGs carried over from 0.1, the Aurora background, all
-theme colour palettes, and 9 avatars without art (initial placeholders):
-fox, phoenix, owl, rocket, dragon, giant, lightning, curator, laureate.
+loop, shared between the 12 themes). All 24 avatars and 12 backgrounds have
+final art (0.4.0); theme palettes are derived from each background.
+
+## Removing art
+
+Never reuse a removed id. Add removed ids to a frozen retired list in a new
+save migration (see `V3_RETIRED_COSMETICS` in
+`src/services/migrationService.ts`) so purchases are refunded and an equipped
+item falls back to the default.

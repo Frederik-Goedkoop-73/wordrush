@@ -11,7 +11,7 @@
  *   3. extend sanitize() for new fields (always with a default)
  *   4. add a fixture test in tests/persistence/migration.test.ts
  *
- * See docs/DATA_MODEL.md for the v1 -> v2 and v2 -> v3 mapping rules.
+ * See docs/DATA_MODEL.md for the v1 -> v2, v2 -> v3 and v3 -> v4 mapping rules.
  */
 import { DEFAULT_COSMETIC_IDS, DEFAULT_EQUIPPED, findCosmetic } from '../config/cosmeticConfig';
 import type { GameMode } from '../engine/types';
@@ -120,6 +120,34 @@ export const V1_RETIRED_ITEMS: Readonly<Record<string, { name: string; price: nu
   'trail.comet': { name: 'Comet Trail', price: 220 },
   'fx.sparkle': { name: 'Sparkle effect', price: 0 },
   'fx.confetti': { name: 'Confetti effect', price: 350 },
+};
+
+/**
+ * Avatars and themes removed in 0.4.0 when the new art replaced the old set.
+ * Coin purchases are refunded at the price paid; default, level and
+ * achievement items are simply removed (their successors are granted by the
+ * retroactive unlock pass because the same level/achievement rules now point
+ * at new items). Frozen history: do not edit.
+ */
+export const V3_RETIRED_COSMETICS: Readonly<Record<string, { name: string; price: number }>> = {
+  'avatar.spark': { name: 'Spark avatar', price: 0 },
+  'avatar.comet': { name: 'Comet avatar', price: 150 },
+  'avatar.leaf': { name: 'Leaf avatar', price: 200 },
+  'avatar.wave': { name: 'Wave avatar', price: 400 },
+  'avatar.crown': { name: 'Crown avatar', price: 1500 },
+  'avatar.rocket': { name: 'Rocket avatar', price: 0 },
+  'avatar.giant': { name: 'Giant avatar', price: 0 },
+  'avatar.lightning': { name: 'Lightning avatar', price: 0 },
+  'avatar.curator': { name: 'Curator avatar', price: 0 },
+  'avatar.laureate': { name: 'Laureate avatar', price: 0 },
+  'avatar.compass': { name: 'Compass avatar', price: 0 },
+  'avatar.laurel': { name: 'Laurel avatar', price: 0 },
+  'theme.plum': { name: 'Plum Dusk theme', price: 600 },
+  'theme.slate': { name: 'Slate theme', price: 1200 },
+  'theme.nebula': { name: 'Nebula theme', price: 0 },
+  'theme.gilded': { name: 'Gilded theme', price: 0 },
+  'theme.expedition': { name: 'Expedition theme', price: 0 },
+  'theme.mythic': { name: 'Mythic theme', price: 0 },
 };
 
 const isObj = (v: unknown): v is Json => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -232,6 +260,55 @@ export const MIGRATIONS: Record<number, (data: Json, now: Date) => Json> = {
           rewardHistory: [],
           processedEvents: [],
         },
+        migrationLog: [...prevLog, log],
+      },
+    };
+  },
+
+  /**
+   * 0.3.0 -> 0.4.0 new avatar and background art:
+   * - retired avatars/themes removed; coin purchases refunded at price paid
+   * - an equipped retired item falls back to the free default (sanitize does
+   *   this for any equipped id that is unknown or not owned)
+   * - kept ids (avatar.fox/owl/phoenix/dragon, theme.midnight/aurora/ember)
+   *   stay owned even where their unlock rule changed
+   */
+  3: (old, now) => {
+    const p = isObj(old.profile) ? old.profile : {};
+    const notes: string[] = [];
+    const owned = Array.isArray(p.unlockedItems) ? p.unlockedItems.filter((x) => typeof x === 'string') : [];
+    let refund = 0;
+    const kept: string[] = [];
+    for (const id of owned as string[]) {
+      const retired = V3_RETIRED_COSMETICS[id];
+      if (!retired) {
+        kept.push(id);
+        continue;
+      }
+      if (retired.price > 0) {
+        refund += retired.price;
+        notes.push(`refunded ${retired.price} coins for ${retired.name} (replaced by new art)`);
+      } else {
+        notes.push(`removed ${retired.name} (replaced by new art)`);
+      }
+    }
+    if (refund > 0) notes.push(`total refund ${refund} coins`);
+    const eq = isObj(p.equipped) ? p.equipped : {};
+    for (const slot of ['avatar', 'theme'] as const) {
+      const v = eq[slot];
+      if (typeof v === 'string' && V3_RETIRED_COSMETICS[v])
+        notes.push(`equipped ${slot} ${v} retired: reset to default`);
+    }
+    if (notes.length === 0) notes.push('new avatar and background art (nothing to change)');
+    const prevLog = Array.isArray(p.migrationLog) ? p.migrationLog : [];
+    const log: MigrationNote = { at: now.toISOString(), fromVersion: 3, toVersion: 4, notes };
+    return {
+      ...old,
+      schemaVersion: 4,
+      profile: {
+        ...p,
+        coins: num(p.coins) + refund,
+        unlockedItems: kept,
         migrationLog: [...prevLog, log],
       },
     };

@@ -39,7 +39,7 @@ the button means a Legendary is waiting to be revealed.
 
   | Rarity | Colour | Source |
   |---|---|---|
-  | Common | `#8D9BD0` grey | identical to the Normal cosmetic rarity (`RARITY_COLOR.normal`) |
+  | Common | `#8D9BD0` grey | identical to the Common cosmetic rarity (`RARITY_COLOR.common`) |
   | Hard | `#FF5A5F` red | quest-only |
   | Legendary | `#FFD34D` gold | identical to the Legendary cosmetic rarity (`RARITY_COLOR.legendary`) |
 
@@ -166,18 +166,17 @@ slots, and that every pool has enough distinct objectives.
 | Achievement | Condition | Coins | Exclusive |
 |---|---|---|---|
 | Quest Starter | 1 quest | 20 | — |
-| Quest Seeker | 25 quests | 75 | Theme **Expedition** (Epic, SVG background) |
-| Pathfinder | 100 quests | 200 | Avatar **Compass** (Epic, SVG) |
+| Quest Seeker | 25 quests | 75 | Theme **Aurora** (Epic) |
+| Pathfinder | 100 quests | 200 | Avatar **Alien** (Epic) |
 | Quest Master | 300 quests | 400 | — |
-| Legend Hunter | 1 Legendary quest | 100 | Avatar **Laurel** (Legendary, SVG) |
-| Mythmaker | 10 Legendary quests | 300 | Theme **Mythic** (Legendary, SVG background) |
+| Legend Hunter | 1 Legendary quest | 100 | Avatar **Kraken** (Legendary) |
+| Mythmaker | 10 Legendary quests | 300 | Theme **Lunar** (Legendary) |
 
 Counts include daily, weekly and Legendary quests (`stats.completed`);
 Legendary ones are also counted in `stats.legendaryCompleted`. New condition
-types: `quests_completed`, `legendary_quests_completed`. Art is placeholder
-SVG (`assets/avatars/compass.svg`, `laurel.svg`,
-`assets/themes/backgrounds/expedition.svg`, `mythic.svg`); the two themes
-reuse the Slate and Nebula music until bespoke tracks exist.
+types: `quests_completed`, `legendary_quests_completed`. Since 0.4.0 the
+exclusives use the new art (the 0.3.0 Compass/Laurel/Expedition/Mythic items
+were retired, see DATA_MODEL.md).
 
 ## Persistence
 

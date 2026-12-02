@@ -1,0 +1,218 @@
+[
+  {
+    "id": "cat",
+    "type": "avatar",
+    "rarity": "common",
+    "file": "avatars/common/cat.svg"
+  },
+  {
+    "id": "dog",
+    "type": "avatar",
+    "rarity": "common",
+    "file": "avatars/common/dog.svg"
+  },
+  {
+    "id": "frog",
+    "type": "avatar",
+    "rarity": "common",
+    "file": "avatars/common/frog.svg"
+  },
+  {
+    "id": "bear",
+    "type": "avatar",
+    "rarity": "common",
+    "file": "avatars/common/bear.svg"
+  },
+  {
+    "id": "rabbit",
+    "type": "avatar",
+    "rarity": "common",
+    "file": "avatars/common/rabbit.svg"
+  },
+  {
+    "id": "panda",
+    "type": "avatar",
+    "rarity": "common",
+    "file": "avatars/common/panda.svg"
+  },
+  {
+    "id": "fox",
+    "type": "avatar",
+    "rarity": "rare",
+    "file": "avatars/rare/fox.svg"
+  },
+  {
+    "id": "owl",
+    "type": "avatar",
+    "rarity": "rare",
+    "file": "avatars/rare/owl.svg"
+  },
+  {
+    "id": "penguin",
+    "type": "avatar",
+    "rarity": "rare",
+    "file": "avatars/rare/penguin.svg"
+  },
+  {
+    "id": "koala",
+    "type": "avatar",
+    "rarity": "rare",
+    "file": "avatars/rare/koala.svg"
+  },
+  {
+    "id": "raccoon",
+    "type": "avatar",
+    "rarity": "rare",
+    "file": "avatars/rare/raccoon.svg"
+  },
+  {
+    "id": "axolotl",
+    "type": "avatar",
+    "rarity": "rare",
+    "file": "avatars/rare/axolotl.svg"
+  },
+  {
+    "id": "robot",
+    "type": "avatar",
+    "rarity": "epic",
+    "file": "avatars/epic/robot.svg"
+  },
+  {
+    "id": "astronaut",
+    "type": "avatar",
+    "rarity": "epic",
+    "file": "avatars/epic/astronaut.svg"
+  },
+  {
+    "id": "wizard",
+    "type": "avatar",
+    "rarity": "epic",
+    "file": "avatars/epic/wizard.svg"
+  },
+  {
+    "id": "ninja",
+    "type": "avatar",
+    "rarity": "epic",
+    "file": "avatars/epic/ninja.svg"
+  },
+  {
+    "id": "alien",
+    "type": "avatar",
+    "rarity": "epic",
+    "file": "avatars/epic/alien.svg"
+  },
+  {
+    "id": "ghost",
+    "type": "avatar",
+    "rarity": "epic",
+    "file": "avatars/epic/ghost.svg"
+  },
+  {
+    "id": "dragon",
+    "type": "avatar",
+    "rarity": "legendary",
+    "file": "avatars/legendary/dragon.svg"
+  },
+  {
+    "id": "phoenix",
+    "type": "avatar",
+    "rarity": "legendary",
+    "file": "avatars/legendary/phoenix.svg"
+  },
+  {
+    "id": "unicorn",
+    "type": "avatar",
+    "rarity": "legendary",
+    "file": "avatars/legendary/unicorn.svg"
+  },
+  {
+    "id": "kraken",
+    "type": "avatar",
+    "rarity": "legendary",
+    "file": "avatars/legendary/kraken.svg"
+  },
+  {
+    "id": "sun-guardian",
+    "type": "avatar",
+    "rarity": "legendary",
+    "file": "avatars/legendary/sun-guardian.svg"
+  },
+  {
+    "id": "moon-guardian",
+    "type": "avatar",
+    "rarity": "legendary",
+    "file": "avatars/legendary/moon-guardian.svg"
+  },
+  {
+    "id": "midnight",
+    "type": "background",
+    "rarity": "common",
+    "file": "backgrounds/common/midnight.svg"
+  },
+  {
+    "id": "sage",
+    "type": "background",
+    "rarity": "common",
+    "file": "backgrounds/common/sage.svg"
+  },
+  {
+    "id": "dusk",
+    "type": "background",
+    "rarity": "common",
+    "file": "backgrounds/common/dusk.svg"
+  },
+  {
+    "id": "forest",
+    "type": "background",
+    "rarity": "rare",
+    "file": "backgrounds/rare/forest.svg"
+  },
+  {
+    "id": "ocean",
+    "type": "background",
+    "rarity": "rare",
+    "file": "backgrounds/rare/ocean.svg"
+  },
+  {
+    "id": "desert",
+    "type": "background",
+    "rarity": "rare",
+    "file": "backgrounds/rare/desert.svg"
+  },
+  {
+    "id": "synthwave",
+    "type": "background",
+    "rarity": "epic",
+    "file": "backgrounds/epic/synthwave.svg"
+  },
+  {
+    "id": "aurora",
+    "type": "background",
+    "rarity": "epic",
+    "file": "backgrounds/epic/aurora.svg"
+  },
+  {
+    "id": "crystal",
+    "type": "background",
+    "rarity": "epic",
+    "file": "backgrounds/epic/crystal.svg"
+  },
+  {
+    "id": "celestial",
+    "type": "background",
+    "rarity": "legendary",
+    "file": "backgrounds/legendary/celestial.svg"
+  },
+  {
+    "id": "ember",
+    "type": "background",
+    "rarity": "legendary",
+    "file": "backgrounds/legendary/ember.svg"
+  },
+  {
+    "id": "lunar",
+    "type": "background",
+    "rarity": "legendary",
+    "file": "backgrounds/legendary/lunar.svg"
+  }
+]

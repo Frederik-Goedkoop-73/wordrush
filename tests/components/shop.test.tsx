@@ -50,36 +50,36 @@ describe('Shop screen', () => {
     setCoins(1000);
     await renderShop();
     await fireEvent.press(screen.getByTestId('shop-tab-avatar'));
-    expect(screen.getByTestId('equip-avatar.spark')).toBeTruthy();
-    expect(screen.getByTestId('locked-avatar.giant')).toBeTruthy(); // achievement exclusive: no price
-    expect(screen.queryByTestId('buy-avatar.giant')).toBeNull();
+    expect(screen.getByTestId('equip-avatar.cat')).toBeTruthy();
+    expect(screen.getByTestId('locked-avatar.wizard')).toBeTruthy(); // achievement exclusive: no price
+    expect(screen.queryByTestId('buy-avatar.wizard')).toBeNull();
     expect(screen.getByTestId('locked-avatar.owl')).toBeTruthy(); // level reward
-    expect(screen.getByTestId('locked-avatar.crown')).toBeTruthy(); // min level 15
-    await fireEvent.press(screen.getByTestId('buy-avatar.comet'));
+    expect(screen.getByTestId('locked-avatar.robot')).toBeTruthy(); // min level 15
+    await fireEvent.press(screen.getByTestId('buy-avatar.dog'));
     const p = usePlayerStore.getState().save.profile;
-    expect(p.unlockedItems).toContain('avatar.comet');
-    expect(p.equipped.avatar).toBe('avatar.comet'); // bought = equipped, no confirmation
+    expect(p.unlockedItems).toContain('avatar.dog');
+    expect(p.equipped.avatar).toBe('avatar.dog'); // bought = equipped, no confirmation
   });
 
   it('buys and equips a theme', async () => {
     setCoins(1000);
     await renderShop();
     await fireEvent.press(screen.getByTestId('shop-tab-theme'));
-    await fireEvent.press(screen.getByTestId('buy-theme.aurora'));
-    expect(usePlayerStore.getState().save.profile.equipped.theme).toBe('theme.aurora');
+    await fireEvent.press(screen.getByTestId('buy-theme.sage'));
+    expect(usePlayerStore.getState().save.profile.equipped.theme).toBe('theme.sage');
   });
 });
 
 describe('Avatar', () => {
-  it('renders bundled SVG art or a placeholder when art is missing', async () => {
+  it('renders bundled SVG art and falls back to the default for unknown ids', async () => {
     await render(
       <>
-        <Avatar avatarId="avatar.spark" size={40} />
+        <Avatar avatarId="avatar.cat" size={40} />
         <Avatar avatarId="avatar.owl" size={40} />
         <Avatar avatarId="unknown.id" size={40} />
       </>,
     );
-    expect(screen.getByText('O')).toBeTruthy(); // Owl placeholder initial
-    expect(screen.getAllByLabelText('Spark avatar')).toHaveLength(2); // unknown falls back to default
+    expect(screen.getByLabelText('Owl avatar')).toBeTruthy();
+    expect(screen.getAllByLabelText('Cat avatar')).toHaveLength(2); // unknown falls back to default
   });
 });

@@ -167,3 +167,20 @@ The local profile is designed to be uploaded once:
    interface, so the engine and stores do not change.
 5. For anti-cheat, rounds can be re-validated server-side by replaying
    `(seed, submitted paths)` through the same pure engine.
+
+## v3 → v4 migration (0.3.0 → 0.4.0, new art)
+
+`MIGRATIONS[3]`. The old avatar/background set was replaced by new art.
+Ids that survive keep working: `avatar.fox`, `avatar.owl`, `avatar.phoenix`,
+`avatar.dragon`, `theme.midnight`, `theme.aurora`, `theme.ember` stay owned
+even where their unlock rule changed. Retired ids (frozen in
+`V3_RETIRED_COSMETICS`) are removed:
+
+| Retired | Result |
+|---|---|
+| Purchases `avatar.comet` (150), `avatar.leaf` (200), `avatar.wave` (400), `avatar.crown` (1,500), `theme.plum` (600), `theme.slate` (1,200) | Removed, price refunded in coins |
+| Starter `avatar.spark` | Removed (new starter `avatar.cat` is granted by sanitize) |
+| Level/achievement items `avatar.rocket/giant/lightning/curator/laureate/compass/laurel`, `theme.nebula/gilded/expedition/mythic` | Removed; their successors (same level/achievement) are granted by the retroactive unlock pass |
+| Equipped retired item | Reset to the default (Cat / Midnight) by sanitize |
+
+Every refund and removal is written to `profile.migrationLog`.
