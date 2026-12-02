@@ -128,7 +128,8 @@ describe('migrations', () => {
       reducedMotion: 'on',
     });
     // Documented, not silent
-    expect(p.migrationLog).toHaveLength(1);
+    expect(p.migrationLog).toHaveLength(2); // v1->v2 and v2->v3
+    expect(p.migrationLog[1]!.fromVersion).toBe(2);
     expect(p.migrationLog[0]!.notes.join('\n')).toMatch(/level 10 kept/);
     expect(p.migrationLog[0]!.notes.join('\n')).toMatch(/total refund 1100 coins/);
     expect(res.issues).toEqual(expect.arrayContaining(['migrated v1 -> v2', 'retroactive unlock avatar.owl']));

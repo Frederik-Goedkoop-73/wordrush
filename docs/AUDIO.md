@@ -68,9 +68,12 @@ verified on physical devices.
 
 ## Sound effects
 
-Unchanged from 0.1: `assets/audio/*.wav`, mapped in
-`src/services/audioAssets.ts`, preloaded at boot (two voices per tile note).
-Replace a file with the same name to change a sound.
+`assets/audio/*.wav`, mapped in `src/services/audioAssets.ts`, preloaded at
+boot (two voices per tile note). Replace a file with the same name to change
+a sound. 0.3.0 added `quest_complete.wav` (two-note chime, results screen)
+and `legendary_reveal.wav` (~1.1 s rising arpeggio for the Legendary quest
+reveal), both synthesised by `scripts/generateSounds.py`, with matching
+haptic patterns `questComplete` and `legendaryReveal`.
 
 ## Testing
 

@@ -95,6 +95,13 @@ def main() -> None:
     write("tick.wav", tone(note("A5"), 0.04, vol=0.25, decay=60, tri=True))
     write("game_over.wav", mix(*[(i * 0.14, tone(note(n), 0.4, vol=0.4, decay=5)) for i, n in enumerate(["G5", "E5", "C5"])]))
     write("ui_tap.wav", tone(note("C6"), 0.05, vol=0.2, decay=50))
+    # Quests: a short two-note chime for completion, and a brighter shimmering
+    # arpeggio with a sustained top chord for the Legendary reveal (~1.1 s).
+    write("quest_complete.wav", mix((0, tone(note("G5"), 0.3, vol=0.38, decay=9)), (0.09, tone(note("D6"), 0.45, vol=0.4, decay=7))))
+    write("legendary_reveal.wav", mix(*[(i * 0.06, tone(note(n), 0.5, vol=0.3, decay=7, harmonics=((1, 1), (2, 0.3), (3, 0.12))))
+                                        for i, n in enumerate(["D5", "F#5", "A5", "D6", "F#6", "A6"])],
+                                      (0.42, tone(note("D6"), 0.8, vol=0.3, decay=3)), (0.42, tone(note("A6"), 0.8, vol=0.22, decay=3)),
+                                      (0.42, tone(note("F#6"), 0.8, vol=0.2, decay=3))))
 
     # 16 s ambient loop: four 4-second chords, soft pads + sparse plucks.
     chords = [["C4", "E4", "G4", "B4"], ["A3", "C4", "E4", "G4"], ["F3", "A3", "C4", "E4"], ["G3", "B3", "D4", "E4"]]

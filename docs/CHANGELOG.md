@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.3.0 – 2026-12-01 (quests)
+
+Gameplay, scoring, gestures, visual identity and existing screens are
+unchanged apart from the additions below. Overrides the earlier "no daily
+quests in beta" decision at Phil's request.
+
+### Added
+- Quests tab (home navigation) with Daily / Weekly segmented tabs, completed
+  counter and live reset countdown. See [QUESTS.md](QUESTS.md).
+- Daily set: 3 quests (2 Common, 1 Hard), resets at local midnight. Weekly
+  set: 3 quests (2 Common, 1 Hard), resets Monday at local midnight.
+- Weekly Legendary quest, revealed only after all three weekly quests are
+  complete, with progress from the moment of unlock; brief flip-and-glow
+  reveal animation, new sound (`legendary_reveal.wav`) and haptic pattern.
+  Never part of the daily pool.
+- Quest cards with rarity borders (Common = Normal cosmetic grey, Hard = red,
+  Legendary = Legendary cosmetic gold), title, objective, rarity, progress
+  bar, numeric progress, XP and coin reward.
+- 14 configurable quest templates (8 objective types, optional mode filter)
+  and a fixed reward table in `src/config/questConfig.ts`; deterministic
+  generation without duplicate objectives per set.
+- Automatic tracking from finished rounds; automatic, fixed (never boosted)
+  rewards paid exactly once (per-quest flag + reward ledger + event-id
+  guard). Quest XP that crosses a level pays the normal level-up coins.
+- Results screen "Quests complete" card and quest-complete sound/haptic.
+- Six quest achievements (27 total): Quest Starter, Quest Seeker,
+  Pathfinder, Quest Master, Legend Hunter, Mythmaker; exclusive SVG avatars
+  Compass and Laurel and SVG-background themes Expedition and Mythic
+  (placeholder art).
+- Debug screen: complete any active quest through the real reward path,
+  refresh quests.
+- Economy simulation: quests on a simulated calendar, quest-following mode
+  choice, 3,000 rounds per player (to L75/L99), no-quest baseline.
+- Docs: QUESTS.md; PROGRESSION.md, GAME_BALANCE.md, DATA_MODEL.md,
+  AUDIO.md, TESTING.md updated.
+- Automated tests: 311 (was 245) covering quest generation, resets
+  (midnight, Monday, DST, clock moved back), tracking, Legendary unlocking,
+  save persistence/migration/repair, duplicate reward prevention,
+  achievements and the Quests screen.
+
+### Changed
+- Save schema v2 → v3: adds `profile.quests` (empty on migration; first sets
+  are assigned on launch). Nothing else changes.
+- `applyRoundResult` now also returns the round's quest outcome
+  (`RoundResult = RoundRewards & { quests }`); round rewards are unchanged.
+- Jest pins `TZ=Europe/Brussels` (`tests/globalSetup.js`) so local-time
+  tests are reproducible.
+
 ## 0.2.0 – 2026-12-01 (progression redesign)
 
 Gameplay, gestures, scoring, visual feedback and screen layouts are unchanged.

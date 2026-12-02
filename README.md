@@ -125,15 +125,16 @@ Before the first store build: replace `com.example.wordrush` bundle ids in
 ## Project structure
 
 ```text
-app/                 Expo Router screens (home, game, results, shop, achievements, profile, settings, debug)
+app/                 Expo Router screens (home, game, results, quests, shop, achievements, profile, settings, debug)
 src/engine/          Pure game logic: board generation, solver, validation, scoring, combo, session state machine
 src/gestures/        UI-thread gesture pipeline: hit testing, interpolation, selection rules, pan hook
 src/dictionary/      Runtime dictionary (Set + typed-array trie) and generated word data
 src/progression/     XP curve, round rewards, upgrades, unlocks, achievements, shop (pure functions)
+src/quests/          Daily/weekly quests: clock, generation, tracking, rewards (pure functions)
 src/services/        Audio, haptics, storage, migrations behind interfaces + service container
 src/store/           Zustand stores: game (round), player (single source of truth), settings (view over player)
 src/components/      Game HUD + board components, shared UI components
-src/config/          Every tunable value (game, scoring, progression, upgrades, avatars, themes, achievements)
+src/config/          Every tunable value (game, scoring, progression, upgrades, avatars, themes, achievements, quests)
 src/theme/           Colours, typography, spacing, animation timings, theme style resolution
 src/assets/generated/ Static SVG + music registries (npm run assets:build)
 assets/avatars, assets/themes/backgrounds, assets/music  Content files (see docs/ASSET_GUIDE.md)

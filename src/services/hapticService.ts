@@ -24,7 +24,9 @@ export type HapticPattern =
   | 'combo'
   | 'achievement'
   | 'levelUp'
-  | 'uiTap';
+  | 'uiTap'
+  | 'questComplete'
+  | 'legendaryReveal';
 
 export type HapticStep =
   | { kind: 'selection'; at: number }
@@ -76,6 +78,18 @@ export const HAPTIC_PATTERNS: Record<HapticPattern, readonly HapticStep[]> = {
     { kind: 'notification', style: 'success', at: 280 },
   ],
   uiTap: [{ kind: 'selection', at: 0 }],
+  questComplete: [
+    { kind: 'notification', style: 'success', at: 0 },
+    { kind: 'impact', style: 'light', at: 120 },
+  ],
+  /** Short build-up then a firm landing, timed to the reveal animation (~450 ms). */
+  legendaryReveal: [
+    { kind: 'impact', style: 'light', at: 0 },
+    { kind: 'impact', style: 'medium', at: 120 },
+    { kind: 'impact', style: 'medium', at: 240 },
+    { kind: 'impact', style: 'heavy', at: 420 },
+    { kind: 'notification', style: 'success', at: 520 },
+  ],
 };
 
 /** Minimum spacing between selection ticks during very fast swipes (ms). */

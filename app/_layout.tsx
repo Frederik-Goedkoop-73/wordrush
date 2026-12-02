@@ -66,7 +66,11 @@ export default function RootLayout() {
       services().audio.setMusicRequested(false);
       void services().saves.flush();
     },
-    () => services().audio.setMusicRequested(true),
+    () => {
+      services().audio.setMusicRequested(true);
+      // Quests may have expired while the app was in the background.
+      usePlayerStore.getState().refreshQuests();
+    },
   );
 
   useEffect(() => {
@@ -88,6 +92,7 @@ export default function RootLayout() {
           >
             <Stack.Screen name="game" options={{ gestureEnabled: false, animation: 'none' }} />
             <Stack.Screen name="results" options={{ gestureEnabled: false }} />
+            <Stack.Screen name="quests" />
           </Stack>
         )}
         <AchievementToastHost reducedMotion={reducedMotion} />

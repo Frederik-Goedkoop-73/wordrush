@@ -51,6 +51,10 @@ export function isConditionMet(c: AchievementCondition, ctx: AchievementContext)
       return collectedCount(profile) >= c.count;
     case 'personal_best':
       return ctx.personalBestBeaten === true;
+    case 'quests_completed':
+      return (profile.quests?.stats.completed ?? 0) >= c.count;
+    case 'legendary_quests_completed':
+      return (profile.quests?.stats.legendaryCompleted ?? 0) >= c.count;
   }
 }
 
@@ -79,6 +83,10 @@ export function achievementProgress(def: AchievementDefinition, profile: PlayerP
       return clamp(profile.stats.totalGamesPlayed, c.count);
     case 'items_unlocked':
       return clamp(collectedCount(profile), c.count);
+    case 'quests_completed':
+      return clamp(profile.quests?.stats.completed ?? 0, c.count);
+    case 'legendary_quests_completed':
+      return clamp(profile.quests?.stats.legendaryCompleted ?? 0, c.count);
     default:
       return { current: done ? 1 : 0, target: 1 };
   }

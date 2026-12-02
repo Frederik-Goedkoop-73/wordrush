@@ -22,6 +22,7 @@ import { useGameStore } from '../src/store/gameStore';
 import { usePlayerStore } from '../src/store/playerStore';
 import { useReducedMotion } from '../src/store/settingsStore';
 import { colors } from '../src/theme/colors';
+import { QUEST_RARITY_COLOR } from '../src/theme/questRarity';
 import { radius, spacing, MIN_TOUCH } from '../src/theme/spacing';
 import { typography } from '../src/theme/typography';
 import { formatNumber } from '../src/utils/formatting';
@@ -32,6 +33,10 @@ let lastMode: GameMode = 'classic';
 export default function Home() {
   const profile = usePlayerStore((s) => s.save.profile);
   const pending = usePlayerStore((s) => s.pendingToasts.length);
+  const legendaryWaiting = usePlayerStore((s) => {
+    const w = s.save.profile.quests.weekly;
+    return !!w?.legendary && !w.legendaryRevealedAt;
+  });
   const { avatarId } = useCosmetics();
   const reducedMotion = useReducedMotion();
   const [mode, setMode] = useState<GameMode>(lastMode);
@@ -131,12 +136,19 @@ export default function Home() {
         {(
           [
             ['trophy', 'Awards', '/achievements'],
+            ['quests', 'Quests', '/quests'],
             ['shop', 'Shop', '/shop'],
             ['profile', 'Profile', '/profile'],
             ['settings', 'Settings', '/settings'],
           ] as const
         ).map(([icon, label, href]) => (
-          <NavButton key={href} icon={icon} label={label} onPress={() => router.push(href)} />
+          <NavButton
+            key={href}
+            icon={icon}
+            label={label}
+            onPress={() => router.push(href)}
+            badge={href === '/quests' && legendaryWaiting}
+          />
         ))}
         {__DEV__ && <NavButton icon="debug" label="Debug" onPress={() => router.push('/debug')} />}
       </View>
@@ -144,10 +156,29 @@ export default function Home() {
   );
 }
 
-function NavButton({ icon, label, onPress }: { icon: NavIconName; label: string; onPress: () => void }) {
+function NavButton({
+  icon,
+  label,
+  onPress,
+  badge = false,
+}: {
+  icon: NavIconName;
+  label: string;
+  onPress: () => void;
+  badge?: boolean;
+}) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.navBtn}>
-      <NavIcon name={icon} />
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={badge ? `${label}, new Legendary quest` : label}
+      onPress={onPress}
+      style={styles.navBtn}
+      testID={`nav-${label.toLowerCase()}`}
+    >
+      <View>
+        <NavIcon name={icon} />
+        {badge && <View style={styles.badge} />}
+      </View>
       <Text style={[typography.label, { color: colors.textMuted, textTransform: 'none', letterSpacing: 0 }]}>
         {label}
       </Text>
@@ -177,4 +208,13 @@ const styles = StyleSheet.create({
   modeActive: { backgroundColor: colors.accent, borderColor: colors.accentDeep },
   nav: { flexDirection: 'row', justifyContent: 'space-around' },
   navBtn: { alignItems: 'center', gap: 4, minWidth: MIN_TOUCH, minHeight: MIN_TOUCH, justifyContent: 'center' },
+  badge: {
+    position: 'absolute',
+    top: -2,
+    right: -4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: QUEST_RARITY_COLOR.legendary,
+  },
 });

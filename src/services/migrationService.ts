@@ -11,13 +11,15 @@
  *   3. extend sanitize() for new fields (always with a default)
  *   4. add a fixture test in tests/persistence/migration.test.ts
  *
- * See docs/DATA_MODEL.md for the v1 -> v2 mapping rules.
+ * See docs/DATA_MODEL.md for the v1 -> v2 and v2 -> v3 mapping rules.
  */
 import { DEFAULT_COSMETIC_IDS, DEFAULT_EQUIPPED, findCosmetic } from '../config/cosmeticConfig';
 import type { GameMode } from '../engine/types';
 import { settleProgress } from '../progression/rewardEngine';
 import { clampTier } from '../progression/upgradeEngine';
 import { totalXpForLevel, xpToNextLevel } from '../progression/xpEngine';
+import { sanitizeQuestState } from '../quests/questSanitize';
+import { emptyQuestState } from '../quests/questService';
 import { SCHEMA_VERSION, type MigrationNote, type PlayerProfile, type SaveData, type Settings } from '../types/player';
 import type { CosmeticKind } from '../types/progression';
 
@@ -59,6 +61,7 @@ export function createDefaultProfile(now: Date): PlayerProfile {
     upgrades: { xpBoost: 0, coinBoost: 0 },
     rewardCarry: { xp: 0, coins: 0 },
     processedRounds: [],
+    quests: emptyQuestState(),
     migrationLog: [],
   };
 }
@@ -193,6 +196,46 @@ export const MIGRATIONS: Record<number, (data: Json, now: Date) => Json> = {
       settings: { ...(isObj(old.settings) ? old.settings : {}), musicVolume: 1, sfxVolume: 1 },
     };
   },
+
+  /**
+   * 0.2.0 -> 0.3.0 quests: adds an empty quest state. Nothing else changes;
+   * the first daily and weekly sets are generated on the first refresh after
+   * loading (for the current local day/week).
+   */
+  2: (old, now) => {
+    const p = isObj(old.profile) ? old.profile : {};
+    const prevLog = Array.isArray(p.migrationLog) ? p.migrationLog : [];
+    const log: MigrationNote = {
+      at: now.toISOString(),
+      fromVersion: 2,
+      toVersion: 3,
+      notes: ['quests added (empty: first daily and weekly quests are assigned on launch)'],
+    };
+    return {
+      ...old,
+      schemaVersion: 3,
+      profile: {
+        ...p,
+        // Frozen literal of the v3 empty state (do not import live defaults here).
+        quests: {
+          daily: null,
+          weekly: null,
+          stats: {
+            completed: 0,
+            dailyCompleted: 0,
+            weeklyCompleted: 0,
+            legendaryCompleted: 0,
+            expired: 0,
+            xpEarned: 0,
+            coinsEarned: 0,
+          },
+          rewardHistory: [],
+          processedEvents: [],
+        },
+        migrationLog: [...prevLog, log],
+      },
+    };
+  },
 };
 
 export type MigrationResult = { ok: true; data: SaveData; issues: string[] } | { ok: false; error: string };
@@ -316,6 +359,7 @@ export function sanitize(input: Json, now: Date, issues: string[] = []): SaveDat
     processedRounds: Array.isArray(p.processedRounds)
       ? p.processedRounds.filter((x): x is string => typeof x === 'string')
       : [],
+    quests: sanitizeQuestState(p.quests, issues),
     migrationLog,
   };
   return {

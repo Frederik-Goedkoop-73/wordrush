@@ -1,4 +1,4 @@
-# Progression system (0.2.0)
+# Progression system (0.3.0)
 
 The progression system applies gamification principles from Phil's master's
 thesis: **clear goals** (visible level, next upgrade tier, unlock
@@ -8,8 +8,11 @@ coins are fixed and announced), **prize pacing** (frequent early levels,
 scheduled level and achievement unlocks), **personalisation** (one avatar, one
 theme) and **achievement-based rewards** (coins and exclusive cosmetics).
 
-The beta deliberately has **no** daily quests, streak penalties, loot boxes,
-consumable boosters or second currency.
+Since 0.3.0 the game has **daily and weekly quests** (see
+[QUESTS.md](QUESTS.md)), added at Phil's request and overriding the earlier
+"no daily quests in beta" decision. It still deliberately has **no** streaks
+or streak penalties, paid rerolls, loot boxes, consumable boosters or second
+currency.
 
 ## The economy in one table
 
@@ -18,9 +21,10 @@ consumable boosters or second currency.
 | Score | Words × combo (pure skill) | Nothing; personal bests and score achievements | `scoringConfig.ts` |
 | XP | Words + round completion, × XP Boost | Nothing; drives levels | `progressionConfig.ts` |
 | Level | XP curve | Level-reward cosmetics, minimum level for some purchases | `progressionConfig.ts` |
-| Coins | Words × Coin Boost; fixed level-up and achievement bonuses | Upgrades, avatars, themes | `upgradeConfig.ts`, `avatarConfig.ts`, `themeConfig.ts` |
+| Coins | Words × Coin Boost; fixed level-up, achievement and quest bonuses | Upgrades, avatars, themes | `upgradeConfig.ts`, `avatarConfig.ts`, `themeConfig.ts` |
 | Upgrades | Coins | Permanent XP/Coin multipliers | `upgradeConfig.ts` |
-| Achievements | Lifetime milestones | Coins and/or exclusive cosmetics | `achievementConfig.ts` |
+| Quests | 3 daily + 3 weekly (+1 weekly Legendary) objectives | Fixed XP and coins (never boosted) | `questConfig.ts` |
+| Achievements | Lifetime milestones (incl. quest totals) | Coins and/or exclusive cosmetics | `achievementConfig.ts` |
 | Avatars, themes | Coins, levels, achievements | Personalisation | `avatarConfig.ts`, `themeConfig.ts` |
 
 Removed in 0.2.0: mascot characters, tile skins, trails and celebration
@@ -62,7 +66,7 @@ Two upgrades, ten tiers each, identical price list:
   100 + 10 × tier). Tier 3 is 1.3×, not 1.1³.
 - **XP Boost** multiplies the round's XP (word XP + completion XP).
 - **Coin Boost** multiplies the round's word coins.
-- **Not boosted**: achievement coins, level-up coins, score.
+- **Not boosted**: achievement coins, level-up coins, quest XP and coins, score.
 
 ### Fractional rewards
 
@@ -103,6 +107,8 @@ Current catalogue (placeholder art/colours/music, final assets to follow):
 | avatar.lightning | Epic | Achievement Lightning |
 | avatar.curator | Epic | Achievement Curator |
 | avatar.laureate | Legendary | Achievement Score Legend |
+| avatar.compass | Epic | Achievement Pathfinder (100 quests) |
+| avatar.laurel | Legendary | Achievement Legend Hunter (1 Legendary quest) |
 | theme.midnight | Normal | Starter (the 0.1 look) |
 | theme.aurora | Normal | 300 coins |
 | theme.plum | Rare | 600 coins, level 5+ |
@@ -110,6 +116,8 @@ Current catalogue (placeholder art/colours/music, final assets to follow):
 | theme.ember | Epic | Level 15 |
 | theme.nebula | Legendary | Achievement Centurion |
 | theme.gilded | Legendary | Achievement Word Legend |
+| theme.expedition | Epic | Achievement Quest Seeker (25 quests) |
+| theme.mythic | Legendary | Achievement Mythmaker (10 Legendary quests) |
 
 One avatar and one theme are equipped at a time. The avatar shows on the
 home screen (top-left and as the hero), the game screen footer, the results
@@ -119,9 +127,11 @@ celebration colours, the current-word text colour, and the music track.
 
 ## Achievements
 
-21 lifetime achievements in six groups: total words, word length, speed,
-high scores, games completed and cosmetic collection (plus Personal Best and
-Combo King from 0.1). All 12 ids from 0.1 are kept. Each unlocks once
+27 lifetime achievements in seven groups: total words, word length, speed,
+high scores, games completed, cosmetic collection and quests (plus Personal
+Best and Combo King from 0.1). The six quest achievements (0.3.0) count
+completed quests and completed Legendary quests; see
+[QUESTS.md](QUESTS.md#achievements-and-exclusive-cosmetics). All 12 ids from 0.1 are kept. Each unlocks once
 (stored with its timestamp). Rewards: fixed coins and/or the exclusive
 cosmetics that reference the achievement id.
 
@@ -134,6 +144,12 @@ Evaluation order after a round (`rewardEngine.applyRound`):
    level/achievement cosmetics → repeat until nothing changes (a cosmetic
    unlock can complete a collection achievement, which can unlock another
    cosmetic). Bounded and idempotent.
+
+5. Quests (`questService.processQuestEvent`, via the player store): track
+   the round, pay completed quests their fixed XP/coins (plus normal
+   level-up coins if quest XP crosses a level), reveal the weekly Legendary
+   if all three weekly quests are done, then `settleProgress` again for
+   quest achievements and exclusives.
 
 `settleProgress` also runs after shop purchases and after loading a save, so
 retroactive unlocks (e.g. existing players who already have 10 games) are
@@ -149,6 +165,9 @@ granted once.
 | Upgrade double tap | UI passes the tier it displayed; a stale tier is refused (`stale_tier`) |
 | Exclusive bought with coins | `not_purchasable` for `level`/`achievement`/`default` rules |
 | Migration re-run | Version-gated; refunds happen only in the v1 → v2 step |
+| Quest paid twice | `rewardedAt` on the quest **and** the reward ledger (`rewardHistory`) must both allow it |
+| Round counted twice for quests | Round already in `processedRounds` skips quests; quest `processedEvents` as a second guard |
+| Quests rerolled by restart or clock changes | Deterministic generation per player + period; a set is replaced only when the period key moves forward |
 
 ## Code map
 
@@ -163,4 +182,5 @@ granted once.
 | `src/progression/shopEngine.ts` | Cosmetic purchase/equip, requirement labels |
 | `src/progression/unlockEngine.ts` | Automatic level/achievement unlocks |
 | `src/progression/rewardEngine.ts` | Round application, `settleProgress` |
-| `src/store/playerStore.ts` | Store actions: `applyRoundResult`, `purchase`, `purchaseUpgrade`, `equip` |
+| `src/config/questConfig.ts`, `src/quests/*` | Quests (see [QUESTS.md](QUESTS.md#code-map)) |
+| `src/store/playerStore.ts` | Store actions: `applyRoundResult` (round, then quests), `refreshQuests`, `purchase`, `purchaseUpgrade`, `equip` |

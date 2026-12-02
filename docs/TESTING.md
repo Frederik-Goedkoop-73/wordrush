@@ -21,12 +21,16 @@ npm test
 | `tests/gestures/*` | hit testing, interpolation, backtracking, selection rules, real gesture hook incl. interruptions |
 | `tests/progression/*` | Hybrid XP curve, additive upgrade multipliers and fractional carry, round rewards (boosted vs fixed bonuses), personal bests, achievements (once only), automatic level/achievement unlocks, cosmetic and upgrade purchases (double-tap guard, not-purchasable exclusives), registry integrity |
 | `tests/persistence/migration.test.ts` | v0 → v1 → v2 migration, level-preserving XP mapping (levels 1–99), refunds of retired items, idempotent reload, sanitize/repair |
+| `tests/quests/*` | Quest config integrity, generation (2 Common + 1 Hard, no daily Legendary, no repeated objectives, determinism), local-time resets (midnight, Monday, month/year edges, DST in Europe/Brussels, clock moved back, long absence), tracking, fixed rewards (multipliers ignored, level-up coins), Legendary unlock/zero start/once, persistence and v2 → v3 migration, repair, duplicate reward prevention, store integration |
+| `tests/components/quests.test.tsx` | Quests screen: tabs, rarity border colours, counter, countdown, locked Legendary, reveal sound/haptic once |
 | `tests/components/shop.test.tsx` | Shop has three tabs, upgrade tier display and purchase, locked/owned/buy states, buy = equip |
 | `tests/persistence/*` | round trip, corruption recovery, interrupted writes, migrations, repair |
 | `tests/integration/*` | full round lifecycle through stores, restart persistence, replay, background/foreground |
 | `tests/components/*` | confirmation dialog, current-word label |
 
-Results at the time of writing: **25 suites, 186 tests, all passing**
+Results at the time of writing (0.3.0): **38 suites, 311 tests, all passing**
+(Jest pins `TZ=Europe/Brussels` via `tests/globalSetup.js`). Earlier: 0.1.0
+had **25 suites, 186 tests**
 (`npm test`, Node 22). Also clean: `npm run typecheck`, `npm run lint`,
 `npm run dict:validate`, and `npx expo export` for iOS, Android and web.
 

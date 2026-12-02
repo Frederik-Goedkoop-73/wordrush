@@ -1,6 +1,6 @@
 {
   "name": "wordrush",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -73,6 +73,7 @@
     "resolver": "react-native-reanimated/jest/resolver",
     "setupFilesAfterEnv": [
       "<rootDir>/tests/setupAfterEnv.ts"
-    ]
+    ],
+    "globalSetup": "<rootDir>/tests/globalSetup.js"
   }
 }

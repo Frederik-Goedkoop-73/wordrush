@@ -15,6 +15,7 @@ import { useGameStore } from '../src/store/gameStore';
 import { usePlayerStore } from '../src/store/playerStore';
 import { useReducedMotion } from '../src/store/settingsStore';
 import { colors } from '../src/theme/colors';
+import { QUEST_RARITY_COLOR } from '../src/theme/questRarity';
 import { radius, spacing } from '../src/theme/spacing';
 import { typography } from '../src/theme/typography';
 import { formatNumber } from '../src/utils/formatting';
@@ -26,18 +27,37 @@ export default function Results() {
   const { avatarId } = useCosmetics();
 
   const rewards = lastRound?.rewards ?? null;
+  const questOutcome = usePlayerStore((s) =>
+    s.lastQuestOutcome && lastRound && s.lastQuestOutcome.roundId === lastRound.summary.sessionId
+      ? s.lastQuestOutcome.outcome
+      : null,
+  );
   useEffect(() => {
     if (!rewards) return;
     const sv = services();
-    if (rewards.levelAfter > rewards.levelBefore) {
-      const t = setTimeout(() => {
-        sv.haptics.trigger('levelUp');
-        sv.audio.play('levelUp');
-      }, 450);
-      return () => clearTimeout(t);
+    const timers: ReturnType<typeof setTimeout>[] = [];
+    const levelUp = rewards.levelAfter > rewards.levelBefore;
+    if (levelUp) {
+      timers.push(
+        setTimeout(() => {
+          sv.haptics.trigger('levelUp');
+          sv.audio.play('levelUp');
+        }, 450),
+      );
     }
-    return undefined;
-  }, [rewards]);
+    if (questOutcome && questOutcome.completed.length > 0) {
+      timers.push(
+        setTimeout(
+          () => {
+            sv.haptics.trigger('questComplete');
+            sv.audio.play('questComplete');
+          },
+          levelUp ? 1300 : 700,
+        ),
+      );
+    }
+    return () => timers.forEach(clearTimeout);
+  }, [rewards, questOutcome]);
 
   if (!lastRound) {
     return (
@@ -119,6 +139,35 @@ export default function Results() {
             )}
         </Card>
       </Animated.View>
+
+      {questOutcome && (questOutcome.completed.length > 0 || questOutcome.legendaryUnlocked) && (
+        <Animated.View entering={enter(4)}>
+          <Card style={[styles.gap, styles.questCard]}>
+            <Text style={[typography.label, { color: colors.accent }]}>Quests complete</Text>
+            {questOutcome.completed.map((q) => (
+              <View key={q.id} style={styles.between} testID={`results-quest-${q.id}`}>
+                <Text style={[typography.body, { color: QUEST_RARITY_COLOR[q.rarity], flex: 1 }]} numberOfLines={1}>
+                  {q.title}
+                </Text>
+                <Text style={[typography.body, { color: colors.textMuted }]}>
+                  +{q.rewardXp} XP · <Text style={{ color: colors.coin }}>+{q.rewardCoins}</Text>
+                </Text>
+              </View>
+            ))}
+            {questOutcome.levelUpCoins > 0 && (
+              <Text style={[typography.body, { color: colors.textMuted }]}>
+                Level bonus from quest XP: +{questOutcome.levelUpCoins}
+              </Text>
+            )}
+            {questOutcome.legendaryUnlocked && (
+              <Text style={[typography.heading, { color: QUEST_RARITY_COLOR.legendary }]} testID="results-legendary">
+                Legendary quest unlocked!
+              </Text>
+            )}
+            <Button label="Open quests" variant="secondary" onPress={() => router.push('/quests')} />
+          </Card>
+        </Animated.View>
+      )}
 
       {rewards && rewards.newAchievements.length > 0 && (
         <Animated.View entering={enter(4)}>
@@ -203,6 +252,7 @@ function Stat({
 const styles = StyleSheet.create({
   empty: { justifyContent: 'center' },
   screen: { gap: spacing.lg },
+  questCard: { borderColor: colors.accentDeep },
   header: { alignItems: 'center', gap: spacing.xs, marginTop: spacing.lg },
   score: { color: colors.text, fontSize: 64 },
   pb: { backgroundColor: colors.warning, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: 4 },

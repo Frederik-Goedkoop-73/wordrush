@@ -1,8 +1,9 @@
 import type { GameMode } from '../engine/types';
 import type { UpgradeKind } from './progression';
+import type { QuestState } from './quests';
 
 /** Bump when the saved shape changes and add a migration in migrationService. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 export interface Settings {
   haptics: boolean;
@@ -72,6 +73,8 @@ export interface PlayerProfile {
   rewardCarry: RewardCarry;
   /** Recently applied round ids: guards against double rewards. */
   processedRounds: string[];
+  /** Daily/weekly quests, quest statistics and the quest reward ledger (v3). */
+  quests: QuestState;
   migrationLog: MigrationNote[];
 }
 

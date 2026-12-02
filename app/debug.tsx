@@ -252,6 +252,33 @@ function DebugTools() {
         />
       </Section>
 
+      <Section title="Quests">
+        <Text style={[typography.body, { color: colors.textMuted }]}>
+          Daily {save.profile.quests.daily?.periodKey ?? '—'} · Weekly {save.profile.quests.weekly?.periodKey ?? '—'} ·
+          completed {save.profile.quests.stats.completed} (Legendary {save.profile.quests.stats.legendaryCompleted})
+        </Text>
+        <View style={styles.wrap}>
+          {[
+            ...(save.profile.quests.daily?.quests ?? []),
+            ...(save.profile.quests.weekly?.quests ?? []),
+            ...(save.profile.quests.weekly?.legendary ? [save.profile.quests.weekly.legendary] : []),
+          ].map((q) => (
+            <Button
+              key={q.id}
+              label={`${q.period === 'daily' ? 'D' : 'W'} ${q.rarity[0]?.toUpperCase()}: ${q.title}`}
+              variant="ghost"
+              disabled={!!q.completedAt}
+              onPress={() => usePlayerStore.getState().debug.completeQuest(q.id)}
+            />
+          ))}
+        </View>
+        <Button
+          label="Refresh quests now"
+          variant="secondary"
+          onPress={() => usePlayerStore.getState().refreshQuests()}
+        />
+      </Section>
+
       <Section title="Haptics">
         <View style={styles.wrap}>
           {(Object.keys(HAPTIC_PATTERNS) as HapticPattern[]).map((p) => (

@@ -15,7 +15,9 @@ export type SoundEffect =
   | 'levelUp'
   | 'tick'
   | 'gameOver'
-  | 'uiTap';
+  | 'uiTap'
+  | 'questComplete'
+  | 'legendaryReveal';
 
 export const EFFECT_ASSETS: Record<SoundEffect, number> = {
   backtrack: require('../../assets/audio/backtrack.wav'),
@@ -29,6 +31,8 @@ export const EFFECT_ASSETS: Record<SoundEffect, number> = {
   tick: require('../../assets/audio/tick.wav'),
   gameOver: require('../../assets/audio/game_over.wav'),
   uiTap: require('../../assets/audio/ui_tap.wav'),
+  questComplete: require('../../assets/audio/quest_complete.wav'),
+  legendaryReveal: require('../../assets/audio/legendary_reveal.wav'),
 };
 
 /** Rising notes for successive tiles in a word (index = tiles selected - 1). */

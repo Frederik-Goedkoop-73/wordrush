@@ -1,7 +1,7 @@
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '../../theme/colors';
 
-export type NavIconName = 'trophy' | 'shop' | 'profile' | 'settings' | 'debug' | 'pause' | 'home' | 'replay';
+export type NavIconName = 'trophy' | 'quests' | 'shop' | 'profile' | 'settings' | 'debug' | 'pause' | 'home' | 'replay';
 
 /** Original line icons (24px grid). */
 export function NavIcon({
@@ -26,6 +26,12 @@ export function NavIcon({
         <>
           <Path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" {...p} />
           <Path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 14v4M8 20h8" {...p} />
+        </>
+      )}
+      {name === 'quests' && (
+        <>
+          <Path d="M6 21V4" {...p} />
+          <Path d="M6 4h11l-2.5 4L17 12H6" {...p} />
         </>
       )}
       {name === 'shop' && (

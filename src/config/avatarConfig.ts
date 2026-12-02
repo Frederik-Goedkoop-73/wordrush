@@ -134,4 +134,24 @@ export const AVATARS: readonly AvatarDefinition[] = [
     rarity: 'legendary',
     unlock: { type: 'achievement', achievementId: 'ach.score_legend' },
   },
+
+  // Quest exclusives (never sold)
+  {
+    id: 'avatar.compass',
+    kind: 'avatar',
+    name: 'Compass',
+    description: 'Completed 100 quests.',
+    rarity: 'epic',
+    unlock: { type: 'achievement', achievementId: 'ach.pathfinder' },
+    art: 'compass',
+  },
+  {
+    id: 'avatar.laurel',
+    kind: 'avatar',
+    name: 'Laurel',
+    description: 'Completed a Legendary quest.',
+    rarity: 'legendary',
+    unlock: { type: 'achievement', achievementId: 'ach.legend_hunter' },
+    art: 'laurel',
+  },
 ];

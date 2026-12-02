@@ -161,6 +161,8 @@ describe('PooledAudioService', () => {
       tick: 9,
       gameOver: 10,
       uiTap: 11,
+      questComplete: 12,
+      legendaryReveal: 13,
     },
     notes: [100, 101, 102],
     music: { midnight: 200, aurora: 201, broken: 202 },
@@ -174,7 +176,7 @@ describe('PooledAudioService', () => {
     const a = new PooledAudioService(factory, assets);
     await a.init();
     const count = created.length;
-    expect(count).toBe(11 + 3 * 2 + 1); // effects + note voices + one music track
+    expect(count).toBe(13 + 3 * 2 + 1); // effects + note voices + one music track
     a.playTile(0);
     a.playTile(1);
     a.playTile(10); // clamps to highest note
